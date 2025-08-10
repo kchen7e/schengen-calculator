@@ -52,6 +52,21 @@ export function calculateDaysDifference(startUtc: string, endUtc: string): numbe
 }
 
 /**
+ * Calculate Schengen days used between two UTC date strings
+ * For Schengen calculations, entry day counts as day 1
+ */
+export function calculateSchengenDaysUsed(startUtc: string, endUtc: string): number {
+  const start = new Date(startUtc);
+  const end = new Date(endUtc);
+  const diffMs = end.getTime() - start.getTime();
+  const diffDays = diffMs / (1000 * 3600 * 24);
+  
+  // For Schengen, the entry day always counts as 1 day minimum
+  // Round up any partial day and add 1 for the entry day
+  return Math.max(1, Math.ceil(diffDays));
+}
+
+/**
  * Calculate days since a UTC date string
  */
 export function calculateDaysSince(utcDateString: string): number {

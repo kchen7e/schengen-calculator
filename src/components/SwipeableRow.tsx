@@ -11,7 +11,7 @@ import { getTripHistoryStyles, useThemedStyles } from '../styles';
 import { useTranslation } from '../hooks/useLanguage';
 import type { SwipeableRowProps } from '../types';
 
-const SwipeableRow: React.FC<SwipeableRowProps> = ({ children, onDelete, index, onContentPress }) => {
+const SwipeableRow: React.FC<SwipeableRowProps> = ({ children, onDelete, index, onContentPress, disabled = false }) => {
   // Get themed styles that automatically update when system theme changes
   const TripHistoryStyles = useThemedStyles(getTripHistoryStyles);
   
@@ -44,10 +44,10 @@ const SwipeableRow: React.FC<SwipeableRowProps> = ({ children, onDelete, index, 
   
   const panResponder = PanResponder.create({
     onStartShouldSetPanResponder: (evt, gestureState) => {
-      return Math.abs(gestureState.dx) > 5;
+      return !disabled && Math.abs(gestureState.dx) > 5;
     },
     onMoveShouldSetPanResponder: (evt, gestureState) => {
-      return Math.abs(gestureState.dx) > 5 && Math.abs(gestureState.dx) > Math.abs(gestureState.dy);
+      return !disabled && Math.abs(gestureState.dx) > 5 && Math.abs(gestureState.dx) > Math.abs(gestureState.dy);
     },
     onPanResponderGrant: (evt, gestureState) => {
     },

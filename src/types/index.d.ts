@@ -1,3 +1,68 @@
+// STRICT STRUCTURE: SINGLE HISTORY LIST → TRIPS → COUNTRIES
+
+// Country record: entry date, exit date, is in schengen area
+export interface CountryRecord {
+  country: string;
+  entryDate: number; // epoch timestamp
+  exitDate: number | null; // epoch timestamp, null if still there
+  isSchengen: boolean;
+}
+
+// Trip: with schengen entry/exit dates and country records
+export interface Trip {
+  id: string;
+  schengenEntryDate: number | null; // first Schengen entry date
+  schengenExitDate: number | null; // last Schengen exit date
+  records: CountryRecord[]; // list of country visits
+}
+
+// History: single list of trips
+export interface TripHistory {
+  trips: Trip[];
+}
+
+// Component props
+export interface MainScreenProps {
+  onViewTripHistory: () => void;
+  onViewSettings: () => void;
+}
+
+export interface TripHistoryScreenProps {
+  onBack: () => void;
+}
+
+export interface SettingsScreenProps {
+  onBack: () => void;
+}
+
+// Language and theme types
+export interface LanguageStrings {
+  // App basics
+  appName: string;
+  
+  // Navigation
+  viewTripHistory: string;
+  settings: string;
+  back: string;
+  
+  // History
+  tripHistory: string;
+  noTrips: string;
+  delete: string;
+  
+  // Settings
+  language: string;
+  theme: string;
+  auto: string;
+  light: string;
+  dark: string;
+}
+
+export type LanguageCode = 'en' | 'de' | 'fr' | 'es' | 'it' | 'pt' | 'nl' | 'pl';
+export type ThemeMode = 'auto' | 'light' | 'dark';
+
+// Additional types for compatibility
+
 // Location and geographical types
 export interface Coordinates {
   latitude: number;
@@ -15,102 +80,6 @@ export interface SchengenResult {
   country: string | null;
 }
 
-// Entry and Exit types
-export interface LocationEntry {
-  timestamp: string;
-  latitude: number;
-  longitude: number;
-  address: string;
-  country?: string;
-}
-
-export interface LocationExit {
-  timestamp: string;
-  latitude: number;
-  longitude: number;
-  address: string;
-  country?: string;
-  isManualExit?: boolean;
-}
-
-// Trip and tracking types
-export interface TrackingData {
-  entries: LocationEntry[];
-  exits: LocationExit[];
-  startDate: string | null;
-  isTracking: boolean;
-  isActive?: boolean; // deprecated, use isTracking
-  lastStopLocation?: {
-    latitude: number;
-    longitude: number;
-    country: string;
-    timestamp: string;
-  };
-}
-
-export interface TripSegment {
-  country: string;
-  entryDate: string;
-  exitDate: string | null;
-  daysSpent: number;
-  entryLocation: {
-    latitude: number;
-    longitude: number;
-    address: string;
-  };
-  exitLocation: {
-    latitude: number;
-    longitude: number;
-    address: string;
-  } | null;
-}
-
-export interface TripSummary {
-  id: string;
-  startDate: string;
-  endDate: string;
-  totalDuration: number;
-  totalDaysInSchengen: number;
-  remainingDays: number;
-  countriesVisited: string[];
-  countries?: string[]; // alias for countriesVisited
-  totalDays?: number; // alias for totalDaysInSchengen
-  totalEntries: number;
-  totalExits: number;
-  entriesCount: number;
-  exitsCount: number;
-  tripSegments: TripSegment[];
-  rawData: {
-    entries: LocationEntry[];
-    exits: LocationExit[];
-  };
-}
-
-// Component prop types
-export interface MainScreenProps {
-  onViewTripHistory: () => void;
-  onViewSettings: () => void;
-  onRefreshData?: () => void;
-}
-
-export interface TripHistoryScreenProps {
-  onBack: () => void;
-  onTripPress: (trip: TripSummary) => void;
-}
-
-export interface TripDetailsModalProps {
-  trip: TripSummary | null;
-  visible: boolean;
-  onClose: () => void;
-}
-
-export interface SwipeableRowProps {
-  children: React.ReactNode;
-  onDelete: (index: number) => void;
-  index: number;
-  onContentPress?: () => void;
-}
-
 // Permission types
 export interface PermissionStatus {
   foreground: boolean;
@@ -118,7 +87,7 @@ export interface PermissionStatus {
   notifications: boolean;
 }
 
-// Constants
+// Schengen country types
 export type SchengenCountryCode = 
   | 'Austria'
   | 'Belgium'
@@ -153,48 +122,18 @@ export type SchengenCountries = {
   [key in SchengenCountryCode]: Polygon;
 };
 
-// Task Manager types
-export interface BackgroundTaskData {
-  locations?: LocationData[];
+// SwipeableRow component props
+export interface SwipeableRowProps {
+  children: React.ReactNode;
+  onDelete: (index: number) => void;
+  index: number;
+  onContentPress?: () => void;
+  disabled?: boolean; // Prevents swiping for active trips
 }
 
-export interface BackgroundTaskError {
-  code: number;
-  message: string;
-}
-
-export interface BackgroundTaskEvent {
-  data: BackgroundTaskData;
-  error?: BackgroundTaskError;
-}
-
-// Additional types for App.tsx
-export type Trip = TripSummary;
-
-export type AsyncStorageKeys = 
-  | 'schengenTrackingData'
-  | 'schengenTripHistory'
-  | 'schengenAppVersion';
-
-export type LocationEvent = LocationEntry;
-
-// Re-export SettingsService types for convenience
-export type { ThemePreference, LanguagePreference, AppSettings } from '../services/SettingsService';
-
-// Re-export language data types for convenience
-export type { LanguageStrings } from '../data/languageData';
-
-// React types
-export interface ReactNode {
-  children?: React.ReactNode;
-}
-
-// JSX namespace for React components
-declare global {
-  namespace JSX {
-    interface Element extends React.ReactElement<any, any> { }
-    interface IntrinsicElements {
-      [elemName: string]: any;
-    }
-  }
+// TripDetailsModal component props
+export interface TripDetailsModalProps {
+  trip: Trip | null;
+  visible: boolean;
+  onClose: () => void;
 }

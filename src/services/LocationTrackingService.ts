@@ -1,18 +1,21 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import * as Notifications from 'expo-notifications';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isInSchengenArea } from '../data/schengenData';
-import type { TrackingData, LocationEntry, LocationExit, AsyncStorageKeys, BackgroundTaskEvent } from '../types';
+import { TripService } from './TripService';
+import type { Trip, CountryRecord } from '../types';
 
 // Background task name
 export const BACKGROUND_LOCATION_TASK = 'background-location-task';
 
-// Function to check Schengen status and log entries/exits
-async function checkSchengenStatus(location: Location.LocationObject): Promise<void> {
+// Tracking state
+let isCurrentlyTracking = false;
+
+// Function to process location - always update current location, only process trips when tracking
+async function processLocation(location: Location.LocationObject): Promise<void> {
   try {
     // Validate location data
-    if (!location || !location.coords || 
+    if (!location?.coords || 
         typeof location.coords.latitude !== 'number' || 
         typeof location.coords.longitude !== 'number') {
       console.warn('Invalid location data received:', location);
@@ -27,194 +30,232 @@ async function checkSchengenStatus(location: Location.LocationObject): Promise<v
       return;
     }
 
+    console.log(`\n🌍 Processing location: ${latitude}, ${longitude}`);
+    
     const schengenResult = isInSchengenArea(latitude, longitude);
     const currentlyInSchengen = schengenResult.inSchengen;
     const currentCountry = schengenResult.country;
     
-    // Get previous status
-    const previousStatus = await AsyncStorage.getItem('previousSchengenStatus');
-    const wasInSchengen = previousStatus === 'true';
+    console.log(`📍 Location result: inSchengen=${currentlyInSchengen}, country=${currentCountry || 'Unknown'}`);
     
-    // Get tracking data
-    const trackingData = await AsyncStorage.getItem('schengenTrackingData' as AsyncStorageKeys);
-    const data: TrackingData = trackingData ? JSON.parse(trackingData) : {
-      entries: [],
-      exits: [],
-      startDate: null,
-      isActive: false
-    };
+    // Get previous location to detect changes
+    const previousLocation = await TripService.getCurrentLocation();
+    const locationChanged = previousLocation.country !== currentCountry;
     
-    if (!data.isActive) return;
+    console.log(`📊 Previous location: ${previousLocation.country || 'None'}`);
+    console.log(`🔄 Location changed: ${locationChanged}`);
+    console.log(`🎯 Tracking active: ${isCurrentlyTracking}`);
     
-    // Check for country change within Schengen area
-    if (currentlyInSchengen && wasInSchengen) {
-      // Get the last entry to see if we've moved to a different country
-      const lastEntry = data.entries
-        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0];
-      
-      if (lastEntry && lastEntry.country !== currentCountry) {
-        // We've moved to a different Schengen country
-        console.log(`Country change detected: ${lastEntry.country} → ${currentCountry}`);
-        
-        // Add exit for previous country
-        const exitEntry: LocationExit = {
-          timestamp: new Date(Date.now() - 60000).toISOString(), // 1 minute ago
-          latitude: lastEntry.latitude,
-          longitude: lastEntry.longitude,
-          address: `Left ${lastEntry.country}`,
-          country: lastEntry.country
-        };
-        
-        data.exits.push(exitEntry);
-        
-        // Add entry for new country
-        const entryEntry: LocationEntry = {
-          timestamp: new Date().toISOString(),
-          latitude,
-          longitude,
-          address: `Entered ${currentCountry}`,
-          country: currentCountry
-        };
-        
-        data.entries.push(entryEntry);
-        
-        // Send notification
-        await Notifications.scheduleNotificationAsync({
-          content: {
-            title: 'Country Change Detected',
-            body: `Moved from ${lastEntry.country} to ${currentCountry}`,
-            sound: true,
-          },
-          trigger: null,
-        });
-      }
-      return; // No status change, still in Schengen
+    // ALWAYS update current location regardless of tracking status
+    const locationToStore = currentCountry || 'Outside Schengen';
+    await TripService.updateCurrentLocation(locationToStore, currentlyInSchengen);
+    console.log(`✅ Updated current location storage: ${locationToStore}`);
+
+    // Only process trip data if tracking is active
+    if (!isCurrentlyTracking) {
+      console.log('⏸️  Tracking not active, skipping trip processing');
+      return;
     }
+
+    console.log('🚀 Tracking is active, checking if we need to process trip data...');
     
-    // Status change detected
-    if (currentlyInSchengen !== wasInSchengen) {
-      const timestamp = new Date().toISOString();
-      const address = currentlyInSchengen 
-        ? `Entered ${currentCountry || 'Schengen Area'}`
-        : 'Exited Schengen Area';
+    // Check if we need to process location
+    const activeTrip = await TripService.getLastActiveTrip();
+    const isFirstLocationForTrip = activeTrip && activeTrip.records.length === 0;
+    
+    // Check if we need to add a new record (last record has exit date)
+    const needsNewRecord = activeTrip && activeTrip.records.length > 0 && 
+                          activeTrip.records[activeTrip.records.length - 1].exitDate !== null;
+    
+    if (locationChanged || isFirstLocationForTrip || needsNewRecord) {
+      const reason = locationChanged ? 'location change' : 
+                    isFirstLocationForTrip ? 'first location for new trip' : 
+                    'resuming trip - need new record';
       
-      if (currentlyInSchengen) {
-        // Entered Schengen area
-        const entryEntry: LocationEntry = {
-          timestamp,
-          latitude,
-          longitude,
-          address,
-          country: currentCountry
-        };
-        
-        data.entries.push(entryEntry);
-        
-        // Send notification
-        await Notifications.scheduleNotificationAsync({
-          content: {
-            title: 'Entered Schengen Area',
-            body: `Welcome to ${currentCountry || 'the Schengen area'}!`,
-            sound: true,
-          },
-          trigger: null,
-        });
-        
-        console.log(`Entered Schengen: ${currentCountry}`);
+      if (currentCountry) {
+        console.log(`🔀 Processing ${reason}: ${previousLocation.country} → ${currentCountry}`);
+        await TripService.processLocationChange(currentCountry, currentlyInSchengen);
       } else {
-        // Exited Schengen area
-        const exitEntry: LocationExit = {
-          timestamp,
-          latitude,
-          longitude,
-          address
-        };
-        
-        data.exits.push(exitEntry);
-        
-        // Send notification
-        await Notifications.scheduleNotificationAsync({
-          content: {
-            title: 'Exited Schengen Area',
-            body: 'You have left the Schengen area.',
-            sound: true,
-          },
-          trigger: null,
-        });
-        
-        console.log('Exited Schengen area');
+        // Handle non-Schengen locations (Unknown country)
+        console.log(`🔀 Processing ${reason} to non-Schengen: ${previousLocation.country} → Outside Schengen`);
+        await TripService.processLocationChange('Outside Schengen', false);
       }
-      
-      // Update status
-      await AsyncStorage.setItem('previousSchengenStatus', currentlyInSchengen.toString());
+    } else {
+      console.log(`⭐ No processing needed - same location and already have active record`);
     }
     
-    // Save updated tracking data
-    await AsyncStorage.setItem('schengenTrackingData' as AsyncStorageKeys, JSON.stringify(data));
-    
   } catch (error) {
-    console.error('Error checking Schengen status:', error);
+    console.warn('Error processing location:', error);
   }
 }
 
-// Function to reverse geocode location (simplified)
-async function reverseGeocodeLocation(latitude: number, longitude: number): Promise<string> {
-  try {
-    const result = await Location.reverseGeocodeAsync({ latitude, longitude });
-    if (result && result.length > 0) {
-      const location = result[0];
-      return `${location.city || location.district || location.subregion || ''}, ${location.country || ''}`.trim();
-    }
-    return `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-  } catch (error) {
-    console.warn('Reverse geocoding failed:', error);
-    return `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-  }
-}
-
-// Function to calculate distance between two points (Haversine formula)
-function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371; // Earth's radius in kilometers
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = 
-    Math.sin(dLat/2) * Math.sin(dLat/2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
-    Math.sin(dLon/2) * Math.sin(dLon/2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-  return R * c; // Distance in kilometers
-}
-
-// Function to filter significant location changes
-function isSignificantLocationChange(
-  newLat: number, 
-  newLon: number, 
-  lastLat: number, 
-  lastLon: number,
-  minimumDistance: number = 0.1 // 100 meters
-): boolean {
-  const distance = calculateDistance(newLat, newLon, lastLat, lastLon);
-  return distance >= minimumDistance;
-}
 
 // Define background task
 export function defineBackgroundTask(): void {
-  TaskManager.defineTask(BACKGROUND_LOCATION_TASK, async ({ data, error }) => {
-    if (error) {
-      console.error('Background location task error:', error);
+  try {
+    console.log('Defining background task:', BACKGROUND_LOCATION_TASK);
+    
+    // Check if task is already defined
+    if (TaskManager.isTaskDefined(BACKGROUND_LOCATION_TASK)) {
+      console.log('Background task already defined, skipping...');
       return;
     }
     
-    if (data && (data as any).locations) {
-      const locations = (data as any).locations;
-      console.log('Received background locations:', locations.length);
+    TaskManager.defineTask(BACKGROUND_LOCATION_TASK, async ({ data, error }) => {
+      console.log('Background task executed');
       
-      // Process each location
-      for (const location of locations) {
-        await checkSchengenStatus(location as Location.LocationObject);
+      if (error) {
+        console.warn('Background location task error (expected in simulator):', error);
+        console.log('Background task error - trying to get fresh location...');
+        try {
+          const freshLocation = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.High,
+          });
+          console.log('Got fresh location:', freshLocation.coords);
+          await processLocation(freshLocation);
+        } catch (freshError) {
+          console.warn('Failed to get fresh location (simulator limitation):', freshError);
+        }
+        return;
       }
+      
+      if (data && (data as any).locations) {
+        const locations = (data as any).locations;
+        console.log('Received background locations:', locations.length);
+        
+        // Process each location
+        for (const location of locations) {
+          await processLocation(location as Location.LocationObject);
+        }
+      } else {
+        // No location data, try to get current location
+        console.log('No location data in background task - getting current location...');
+        try {
+          const currentLocation = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.High,
+          });
+          console.log('Got current location:', currentLocation.coords);
+          await processLocation(currentLocation);
+        } catch (getCurrentError) {
+          console.warn('Failed to get current location in background task (simulator issue):', getCurrentError);
+        }
+      }
+    });
+    
+    console.log('Background task defined successfully');
+  } catch (error) {
+    console.error('Error defining background task:', error);
+    // Don't throw - just log and continue
+  }
+}
+
+// Start continuous location monitoring (always running)
+export async function startLocationMonitoring(): Promise<void> {
+  try {
+    console.log('Starting continuous location monitoring...');
+    
+    // Always ensure background task is defined (TaskManager handles duplicates)
+    defineBackgroundTask();
+    
+    // Request location permissions
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') {
+      console.error('Foreground location permission not granted');
+      return;
     }
-  });
+    
+    const backgroundStatus = await Location.requestBackgroundPermissionsAsync();
+    if (backgroundStatus.status !== 'granted') {
+      console.warn('Background location permission not granted, monitoring may be limited');
+    }
+    
+    // Hybrid approach: High-frequency for tourism, efficient for stationary periods
+    // Good balance for border crossings while preserving battery
+    const isRunning = await Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
+    if (!isRunning) {
+      await Location.startLocationUpdatesAsync(BACKGROUND_LOCATION_TASK, {
+        accuracy: Location.Accuracy.High, // High accuracy for precise border detection
+        timeInterval: 60000, // 1 minute intervals for tourism responsiveness
+        distanceInterval: 500, // 500 meters - detect movement between cities/borders
+        deferredUpdatesInterval: 300000, // 5 minutes when stationary
+        showsBackgroundLocationIndicator: false,
+        foregroundService: {
+          notificationTitle: 'Schengen Calculator',
+          notificationBody: 'Tracking for border crossings',
+        },
+      });
+      console.log('Tourism-optimized location tracking started');
+    } else {
+      console.log('Tourism-optimized location tracking already running');
+    }
+    
+    // Immediately get and process current location
+    console.log('Getting initial location...');
+    try {
+      const currentLocation = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+      });
+      console.log('Initial location obtained:', currentLocation.coords);
+      
+      // Process the current location immediately
+      await processLocation(currentLocation);
+      console.log('Initial location processed');
+    } catch (locationError) {
+      console.warn('Failed to get initial location:', locationError);
+    }
+  } catch (error) {
+    console.error('Error starting location monitoring:', error);
+    throw error;
+  }
+}
+
+// Function to start trip tracking (separate from location monitoring)
+export async function startTracking(): Promise<void> {
+  try {
+    console.log('Starting trip tracking...');
+    
+    // Ensure location monitoring is running
+    await startLocationMonitoring();
+    
+    // Set tracking state
+    isCurrentlyTracking = true;
+    
+    // Get or create active trip
+    let activeTrip = await TripService.getLastActiveTrip();
+    if (!activeTrip) {
+      // Check if we have a recent trip within 180 days that we can continue
+      const recentTrip = await TripService.getLastRecentTrip();
+      if (recentTrip) {
+        console.log('Continuing recent trip within 180 days');
+        activeTrip = recentTrip;
+        // Remove schengenExitDate if it exists to make it active again
+        activeTrip.schengenExitDate = null;
+        await TripService.saveTrip(activeTrip);
+      } else {
+        console.log('Creating new trip');
+        activeTrip = TripService.createNewTrip();
+        await TripService.saveTrip(activeTrip);
+      }
+    } else {
+      console.log('Using existing active trip with ID:', activeTrip.id);
+    }
+    
+    console.log('Trip tracking started/continued with trip ID:', activeTrip.id);
+    
+    // Process current location immediately for trip tracking
+    try {
+      const currentLocation = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+      });
+      await processLocation(currentLocation);
+    } catch (locationError) {
+      console.warn('Failed to get initial location for trip tracking:', locationError);
+    }
+    
+  } catch (error) {
+    console.error('Error starting trip tracking:', error);
+    throw error;
+  }
 }
 
 // Function to stop tracking
@@ -222,23 +263,30 @@ export async function stopTracking(): Promise<void> {
   try {
     console.log('Stopping location tracking...');
     
-    // Check if task is registered
-    const isTaskRegistered = await TaskManager.isTaskRegisteredAsync(BACKGROUND_LOCATION_TASK);
+    // Set tracking state
+    isCurrentlyTracking = false;
     
-    if (isTaskRegistered) {
-      // Stop background location updates
+    // Try to stop background location updates (ignore if not running)
+    try {
       await Location.stopLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
       console.log('Background location tracking stopped');
-    } else {
-      console.log('Background task was not registered');
+    } catch (stopError) {
+      console.log('Background location was not running or failed to stop:', stopError.message);
     }
     
-    // Get current tracking data and mark as inactive
-    const trackingData = await AsyncStorage.getItem('schengenTrackingData' as AsyncStorageKeys);
-    if (trackingData) {
-      const data: TrackingData = JSON.parse(trackingData);
-      data.isActive = false;
-      await AsyncStorage.setItem('schengenTrackingData' as AsyncStorageKeys, JSON.stringify(data));
+    // Close any active records and set schengenExitDate if needed
+    const activeTrip = await TripService.getLastActiveTrip();
+    if (activeTrip) {
+      const lastRecord = activeTrip.records[activeTrip.records.length - 1];
+      const now = Date.now();
+      
+      // If last record is still active (no exit date), close it
+      if (lastRecord && lastRecord.exitDate === null) {
+        lastRecord.exitDate = now;
+        activeTrip.schengenExitDate = now;
+        await TripService.saveTrip(activeTrip);
+        console.log('Closed active country record on stop');
+      }
     }
     
   } catch (error) {
@@ -249,39 +297,28 @@ export async function stopTracking(): Promise<void> {
 
 // Function to check if tracking is currently active
 export async function isTrackingActive(): Promise<boolean> {
-  try {
-    const isTaskRegistered = await TaskManager.isTaskRegisteredAsync(BACKGROUND_LOCATION_TASK);
-    const trackingData = await AsyncStorage.getItem('schengenTrackingData' as AsyncStorageKeys);
-    
-    if (!trackingData) return false;
-    
-    const data: TrackingData = JSON.parse(trackingData);
-    return data.isActive && isTaskRegistered;
-  } catch (error) {
-    console.error('Error checking tracking status:', error);
-    return false;
-  }
+  return isCurrentlyTracking;
 }
 
-// Function to get current tracking data
-export async function getCurrentTrackingData(): Promise<TrackingData> {
+// Function to manually check and process current location (for testing)
+export async function checkCurrentLocationNow(): Promise<void> {
   try {
-    const trackingData = await AsyncStorage.getItem('schengenTrackingData' as AsyncStorageKeys);
-    return trackingData ? JSON.parse(trackingData) : {
-      entries: [],
-      exits: [],
-      startDate: null,
-      isTracking: false,
-      isActive: false
-    };
+    console.log('Manually checking current location...');
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') {
+      throw new Error('Location permission not granted');
+    }
+
+    const location = await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.High,
+    });
+
+    console.log('Current location obtained:', location.coords);
+    
+    // Process the current location through the same logic as background tracking
+    await processLocation(location);
   } catch (error) {
-    console.error('Error getting tracking data:', error);
-    return {
-      entries: [],
-      exits: [],
-      startDate: null,
-      isTracking: false,
-      isActive: false
-    };
+    console.error('Error checking current location:', error);
+    throw error;
   }
 }

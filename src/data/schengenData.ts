@@ -6,10 +6,7 @@ import { SchengenCountries, SchengenResult, Polygon } from '../types';
 
 export const SCHENGEN_COUNTRIES: SchengenCountries = {
   Austria: [
-    [9.5307, 47.2701], [10.4923, 46.8943], [12.0064, 46.6749], [13.8353, 46.8943],
-    [16.2648, 46.8529], [16.9696, 48.5229], [16.8799, 49.0378], [16.1203, 48.7004],
-    [14.6327, 48.9052], [13.0258, 47.6377], [12.4841, 47.6831], [11.4264, 47.5233],
-    [10.5442, 47.5664], [9.5948, 47.5249], [9.5307, 47.2701]
+    [9.5, 46.3], [17.0, 46.3], [17.0, 49.1], [9.5, 49.1], [9.5, 46.3]
   ],
   Belgium: [
     [2.5465, 51.0955], [6.4078, 50.8282], [6.0436, 50.1283], [5.7826, 49.5294],
@@ -35,11 +32,7 @@ export const SCHENGEN_COUNTRIES: SchengenCountries = {
     [20.6455, 67.3588], [20.6455, 59.8086]
   ],
   France: [
-    [-5.2599, 48.3044], [9.5625, 51.1242], [8.2309, 48.9644], [7.7332, 49.2341],
-    [6.1864, 49.4638], [1.4493, 50.9644], [-1.5631, 49.6935], [-4.7983, 48.3783],
-    [-4.7248, 47.0963], [-3.4912, 46.3722], [-1.8444, 46.2283], [0.7025, 46.4580],
-    [3.2494, 46.6877], [6.7965, 45.8389], [7.4401, 43.6258], [3.0332, 42.4465],
-    [1.7996, 42.5904], [-1.6856, 43.1937], [-4.7983, 48.3783], [-5.2599, 48.3044]
+    [-5.0, 42.0], [8.5, 42.0], [8.5, 51.5], [2.5, 51.5], [-1.5, 50.5], [-5.0, 48.0], [-5.0, 42.0]
   ],
   Germany: [
     [5.8663, 47.2701], [15.0419, 50.1709], [14.7209, 51.0187], [15.0419, 54.9832],
@@ -147,27 +140,30 @@ function isPointInPolygon(point: [number, number], polygon: Polygon): boolean {
   return inside;
 }
 
+
 // Function to check if coordinates are within any Schengen country
 export function isInSchengenArea(latitude: number, longitude: number): SchengenResult {
   // Input validation
   if (typeof latitude !== 'number' || typeof longitude !== 'number') {
-    return { inSchengen: false, country: null };
+    return { inSchengen: false, country: 'Outside Schengen' };
   }
   
   // Validate coordinate ranges
   if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
-    return { inSchengen: false, country: null };
+    return { inSchengen: false, country: 'Outside Schengen' };
   }
   
   const point: [number, number] = [longitude, latitude]; // Note: polygon coordinates are [lng, lat]
   
+  // Check Schengen countries
   for (const [country, polygon] of Object.entries(SCHENGEN_COUNTRIES)) {
     if (isPointInPolygon(point, polygon)) {
       return { inSchengen: true, country };
     }
   }
   
-  return { inSchengen: false, country: null };
+  // If not found in any Schengen country, return "Outside Schengen"
+  return { inSchengen: false, country: 'Outside Schengen' };
 }
 
 // Function to get country name if in Schengen area

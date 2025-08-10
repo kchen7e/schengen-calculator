@@ -9,263 +9,158 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { getAppStyles, useThemedStyles, useSystemTheme } from '../styles';
 import { useTranslation } from '../hooks/useLanguage';
-import { requestPermissions } from '../services/PermissionService';
-import { stopTracking } from '../services/LocationTrackingService';
-import { getCurrentUtcDate, getDaysAgoUtc, calculateDaysDifference, formatLocalDate, formatEventTimestamp } from '../services/DateUtils';
-import { 
-  getTrackingData, 
-  saveTrackingData, 
-  getTripHistory, 
-  saveTripToHistory, 
-  migrateOldData 
-} from '../services/TripService';
-import type { MainScreenProps, TrackingData, TripSummary } from '../types';
+import { TripService } from '../services/TripService';
+import { startTracking, stopTracking, isTrackingActive, startLocationMonitoring } from '../services/LocationTrackingService';
+import type { MainScreenProps } from '../types';
 
 const MainScreen: React.FC<MainScreenProps> = ({ onViewTripHistory, onViewSettings }) => {
-  // Get themed styles that automatically update when system theme changes
   const appStyles = useThemedStyles(getAppStyles);
+  const { strings: t } = useTranslation();
   
-  // Get language strings that automatically update when language changes
-  const { strings: t, t: translate } = useTranslation();
-  
-  const [isTracking, setIsTracking] = useState<boolean>(false);
-  const [daysRemaining, setDaysRemaining] = useState<number>(90);
-  const [daysUsed, setDaysUsed] = useState<number>(0);
-  const [daysLeft, setDaysLeft] = useState<number>(90);
-  const [trackingData, setTrackingData] = useState<TrackingData>({
+  // State for displaying trip data (read-only from TripService)
+  const [tripStatus, setTripStatus] = useState({
+    isInTrip: false,
     isTracking: false,
-    startDate: null,
-    entries: [],
-    exits: []
+    currentCountry: null as string | null,
+    schengenEntries: 0,
+    schengenExits: 0,
+    daysUsedInSchengen: 0,
+    daysRemaining: 90,
+    tripStartDate: null as number | null
   });
 
+  // Load trip status from TripService
+  const loadTripStatus = async () => {
+    try {
+      const status = await TripService.getCurrentTripStatus();
+      const isCurrentlyTracking = await isTrackingActive();
+      
+      setTripStatus({
+        ...status,
+        isTracking: isCurrentlyTracking
+      });
+    } catch (error) {
+      console.error('Error loading trip status:', error);
+    }
+  };
+
   useEffect(() => {
-    loadTrackingData();
-    calculateDays();
+    // Start location monitoring when app loads (always running)
+    const initializeApp = async () => {
+      try {
+        await startLocationMonitoring();
+        console.log('Location monitoring started on app launch');
+      } catch (error) {
+        console.warn('Failed to start location monitoring on app launch:', error);
+      }
+      
+      await loadTripStatus();
+    };
+    
+    initializeApp();
+    
+    // Refresh status every 5 seconds to show real-time location updates
+    const interval = setInterval(loadTripStatus, 5000);
+    return () => clearInterval(interval);
   }, []);
 
-  const loadTrackingData = async (): Promise<void> => {
+  const handleStartTracking = async () => {
     try {
-      const savedData = await getTrackingData();
-      if (savedData) {
-        // Ensure arrays are properly initialized
-        const cleanData = {
-          ...savedData,
-          entries: savedData.entries || [],
-          exits: savedData.exits || []
-        };
-        setTrackingData(cleanData);
-        setIsTracking(cleanData.isTracking);
-      }
-    } catch (error) {
-      console.error('Error loading tracking data:', error);
-    }
-  };
-
-  const calculateDays = async (): Promise<void> => {
-    try {
-      const trips = await getTripHistory();
-      const now = getCurrentUtcDate();
-      const startDate = getDaysAgoUtc(180);
-
-      let totalDays = 0;
-      
-      trips.forEach((trip: TripSummary) => {
-        const tripStart = trip.startDate;
-        const tripEnd = trip.endDate || now;
-
-        // Calculate overlap with 180-day window
-        const relevantStart = new Date(tripStart) > new Date(startDate) ? tripStart : startDate;
-        const relevantEnd = new Date(tripEnd) < new Date(now) ? tripEnd : now;
-
-        // Only count days if there's actual overlap
-        if (new Date(relevantStart) < new Date(relevantEnd)) {
-          const daysDiff = calculateDaysDifference(relevantStart, relevantEnd);
-          if (daysDiff > 0) {
-            totalDays += daysDiff;
-          }
-        }
-      });
-
-      if (trackingData.isTracking && trackingData.startDate) {
-        const currentTripStart = trackingData.startDate;
-        const relevantStart = new Date(currentTripStart) > new Date(startDate) ? currentTripStart : startDate;
-        const daysDiff = calculateDaysDifference(relevantStart, now);
-        if (daysDiff > 0) {
-          totalDays += daysDiff;
-        }
-      }
-
-      const used = totalDays;
-      const remaining = Math.max(0, 90 - used);
-      
-      setDaysUsed(used);
-      setDaysRemaining(remaining);
-      setDaysLeft(remaining);
-    } catch (error) {
-      console.error('Error calculating days:', error);
-      // Set default values on error
-      setDaysUsed(0);
-      setDaysRemaining(90);
-      setDaysLeft(90);
-    }
-  };
-
-  const handleStartTracking = async (): Promise<void> => {
-    try {
-      const hasPermission = await requestPermissions();
-      if (!hasPermission) {
-        Alert.alert(t.permissionRequired, t.locationPermissionRequired);
-        return;
-      }
-
-      const newTrackingData: TrackingData = {
-        ...trackingData,
-        isTracking: true,
-        startDate: getCurrentUtcDate()
-      };
-
-      await saveTrackingData(newTrackingData);
-      setTrackingData(newTrackingData);
-      setIsTracking(true);
-      
-      // Note: LocationTrackingService.startTracking() is not available as export
-      // We'll need to implement this or use the existing pattern
-      Alert.alert(t.trackingStarted, t.yourTripIsBeingTracked);
+      await startTracking();
+      await loadTripStatus(); // Refresh display
     } catch (error) {
       console.error('Error starting tracking:', error);
-      Alert.alert(t.error, t.failedToStartTracking);
+      Alert.alert('Error', 'Failed to start tracking');
     }
   };
 
-  const handleStopTracking = async (): Promise<void> => {
-    Alert.alert(
-      t.stopTrackingTitle,
-      t.stopTrackingMessage,
-      [
-        { text: t.cancel, style: 'cancel' },
-        { 
-          text: t.stop, 
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              stopTracking();
-              
-              if (trackingData.startDate) {
-                const endDate = getCurrentUtcDate();
-                const trip: Partial<TripSummary> = {
-                  startDate: trackingData.startDate,
-                  endDate: endDate,
-                  countries: [t.unknown],
-                  totalDays: calculateDaysDifference(trackingData.startDate, endDate)
-                };
-                
-                await saveTripToHistory(trip as TripSummary);
-              }
-
-              const newTrackingData: TrackingData = {
-                isTracking: false,
-                startDate: null,
-                entries: [],
-                exits: []
-              };
-
-              await saveTrackingData(newTrackingData);
-              setTrackingData(newTrackingData);
-              setIsTracking(false);
-              calculateDays();
-              
-              Alert.alert(t.trackingStopped, t.tripSavedToHistory);
-            } catch (error) {
-              console.error('Error stopping tracking:', error);
-              Alert.alert(t.error, t.failedToStopTracking);
-            }
-          }
-        }
-      ]
-    );
-  };
-
-  const handleManualMigration = async (): Promise<void> => {
+  const handleStopTracking = async () => {
     try {
-      await migrateOldData();
-      await calculateDays();
-      Alert.alert(t.success, t.dataMigrationCompleted);
+      await stopTracking();
+      await loadTripStatus(); // Refresh display
     } catch (error) {
-      console.error('Error during manual migration:', error);
-      Alert.alert(t.error, t.failedToMigrateData);
+      console.error('Error stopping tracking:', error);
+      Alert.alert('Error', 'Failed to stop tracking');
     }
   };
 
-  const handleClearData = async (): Promise<void> => {
-    try {
-      const emptyTrackingData: TrackingData = {
-        isTracking: false,
-        startDate: null,
-        entries: [],
-        exits: []
-      };
-      await saveTrackingData(emptyTrackingData);
-      setTrackingData(emptyTrackingData);
-      setIsTracking(false);
-      
-      // Immediately recalculate days after clearing data
-      await calculateDays();
-      
-      Alert.alert(t.success, t.trackingDataCleared);
-    } catch (error) {
-      console.error('Error clearing data:', error);
-      Alert.alert(t.error, t.failedToClearData);
+
+  const formatDate = (timestamp: number | null): string => {
+    if (!timestamp) return 'N/A';
+    return new Date(timestamp).toLocaleDateString(undefined, {
+      year: 'numeric',
+      month: 'short', 
+      day: 'numeric',
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+    });
+  };
+
+  const formatDateTime = (timestamp: number | null): string => {
+    if (!timestamp) return 'N/A';
+    return new Date(timestamp).toLocaleString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+    });
+  };
+
+  const formatCurrentLocation = (): string => {
+    if (!tripStatus.currentCountry) {
+      return tripStatus.isTracking ? 'Tracking...' : 'Not tracking';
     }
+    return tripStatus.currentCountry;
   };
 
   return (
     <View style={appStyles.container}>
-      <StatusBar style="auto" />
-      
-      <ScrollView contentContainerStyle={appStyles.scrollContainer}>
-                <Text style={appStyles.title}>{t.schengenCalculator}</Text>
-        
-        <View style={appStyles.statusContainer}>
-          <Text style={appStyles.statusText}>
-            {t.status}: {isTracking ? t.activeTracking : t.inactive}
-          </Text>
-          {isTracking && (
-            <Text style={appStyles.daysText}>
-              {t.daysUntilPeriodEnds}: {daysRemaining}
-            </Text>
+      <StatusBar style={useSystemTheme()} />
+      <ScrollView style={appStyles.scrollContainer}>
+        <Text style={appStyles.title}>Schengen Calculator</Text>
+
+        {/* Trip Status Display */}
+        <View style={appStyles.infoContainer}>
+          <View style={appStyles.historyItem}>
+            <Text style={appStyles.historyType}>Days Used in Schengen</Text>
+            <Text style={appStyles.historyDate}>{tripStatus.daysUsedInSchengen} days</Text>
+          </View>
+          <View style={appStyles.historyItem}>
+            <Text style={appStyles.historyType}>Days Remaining</Text>
+            <Text style={appStyles.historyDate}>{tripStatus.daysRemaining} days</Text>
+          </View>
+          <View style={appStyles.historyItem}>
+            <Text style={appStyles.historyType}>Current Location</Text>
+            <Text style={appStyles.historyDate}>{formatCurrentLocation()}</Text>
+          </View>
+          <View style={appStyles.historyItem}>
+            <Text style={appStyles.historyType}>Schengen Entries (180 days)</Text>
+            <Text style={appStyles.historyDate}>{tripStatus.schengenEntries}</Text>
+          </View>
+          <View style={appStyles.historyItem}>
+            <Text style={appStyles.historyType}>Schengen Exits (180 days)</Text>
+            <Text style={appStyles.historyDate}>{tripStatus.schengenExits}</Text>
+          </View>
+          {tripStatus.tripStartDate && (
+            <View style={appStyles.historyItem}>
+              <Text style={appStyles.historyType}>Trip Start Date</Text>
+              <Text style={appStyles.historyDate}>{formatDate(tripStatus.tripStartDate)}</Text>
+            </View>
           )}
         </View>
-        
-        <View style={appStyles.statsContainer}>
-          <View style={appStyles.statBox}>
-            <Text style={appStyles.statNumber}>{daysUsed}</Text>
-            <Text style={appStyles.statLabel}>{t.daysUsed}</Text>
-          </View>
-          <View style={appStyles.statBox}>
-            <Text style={appStyles.statNumber}>{daysLeft}</Text>
-            <Text style={appStyles.statLabel}>{t.daysLeft}</Text>
-          </View>
-          <View style={appStyles.statBox}>
-            <Text style={appStyles.statNumber}>{trackingData.entries.length}</Text>
-            <Text style={appStyles.statLabel}>{t.entries}</Text>
-          </View>
-          <View style={appStyles.statBox}>
-            <Text style={appStyles.statNumber}>{trackingData.exits.length}</Text>
-            <Text style={appStyles.statLabel}>{t.exits}</Text>
-          </View>
-        </View>
-        
+
         <View style={appStyles.buttonContainer}>
-          {!isTracking ? (
-            <TouchableOpacity style={appStyles.startButton} onPress={handleStartTracking}>
-              <Text style={appStyles.buttonText}>{t.startTracking}</Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity style={appStyles.stopButton} onPress={handleStopTracking}>
-              <Text style={appStyles.buttonText}>{t.stopTracking}</Text>
-            </TouchableOpacity>
-          )}
+          {/* Dynamic Start/Stop Tracking Button */}
+          <TouchableOpacity 
+            style={tripStatus.isTracking ? appStyles.stopButton : appStyles.startButton} 
+            onPress={tripStatus.isTracking ? handleStopTracking : handleStartTracking}
+          >
+            <Text style={appStyles.buttonText}>
+              {tripStatus.isTracking ? 'Stop Tracking' : 'Start Tracking'}
+            </Text>
+          </TouchableOpacity>
+          
           
           <TouchableOpacity style={appStyles.historyButton} onPress={onViewTripHistory}>
             <Text style={appStyles.buttonText}>{t.viewTripHistory}</Text>
@@ -274,54 +169,14 @@ const MainScreen: React.FC<MainScreenProps> = ({ onViewTripHistory, onViewSettin
           <TouchableOpacity style={appStyles.historyButton} onPress={onViewSettings}>
             <Text style={appStyles.buttonText}>{t.settings}</Text>
           </TouchableOpacity>
-          
-          {/* Development: Manual Migration Button */}
-          <TouchableOpacity 
-            style={[appStyles.historyButton, { backgroundColor: '#f39c12', marginTop: 10 }]} 
-            onPress={handleManualMigration}
-          >
-            <Text style={appStyles.buttonText}>{t.migrateTripsHistory}</Text>
-          </TouchableOpacity>
-          
-          {/* Development: Clear Data Button */}
-          <TouchableOpacity 
-            style={[appStyles.historyButton, { backgroundColor: '#e74c3c', marginTop: 10 }]} 
-            onPress={handleClearData}
-          >
-            <Text style={appStyles.buttonText}>{t.clearTrackingData}</Text>
-          </TouchableOpacity>
         </View>
-        
-        {(trackingData.entries.length > 0 || trackingData.exits.length > 0) && (
-          <View style={appStyles.historyContainer}>
-            <Text style={appStyles.historyTitle}>{t.entryExitHistory}</Text>
-            {[
-              ...trackingData.entries.map(entry => ({ ...entry, type: t.entry })),
-              ...trackingData.exits.map(exit => ({ ...exit, type: t.exit }))
-            ]
-              .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-              .slice(0, 10)
-              .map((event, index) => (
-                <View key={index} style={appStyles.historyItem}>
-                  <View style={appStyles.historyLeft}>
-                    <Text style={appStyles.historyType}>
-                      {event.type}
-                    </Text>
-                    {event.country && (
-                      <Text style={appStyles.historyCountry}>{event.country}</Text>
-                    )}
-                  </View>
-                  <Text style={appStyles.historyDate}>
-                    {formatEventTimestamp(event.timestamp)}
-                  </Text>
-                </View>
-              ))}
-          </View>
-        )}
         
         <View style={appStyles.infoContainer}>
           <Text style={appStyles.infoText}>
-            {t.appDescription} {t.schengenRuleExplanation}
+            {tripStatus.isInTrip 
+              ? 'Currently in an active Schengen trip. Days are calculated from all entries in the last 180 days.'
+              : 'Track your Schengen area visits and calculate remaining days within the 90/180 day rule.'
+            }
           </Text>
         </View>
       </ScrollView>

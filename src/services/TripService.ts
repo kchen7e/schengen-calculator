@@ -1,318 +1,377 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getCurrentUtcDate, calculateDaysDifference } from './DateUtils';
-import type { 
-  TrackingData, 
-  TripSummary, 
-  TripSegment, 
-  LocationEntry, 
-  LocationExit,
-  AsyncStorageKeys,
-  Trip 
-} from '../types';
+import { Trip, TripHistory } from '../types';
 
-// Generate trip summary from tracking data
-export function generateTripSummary(trackingData: TrackingData): TripSummary {
-  const { entries, exits, startDate } = trackingData;
-  const endDate = getCurrentUtcDate();
-  
-  // Calculate total days in Schengen
-  let totalDaysInSchengen = 0;
-  const tripSegments: TripSegment[] = [];
-  
-  // Sort entries and exits by timestamp
-  const sortedEntries = [...entries].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
-  const sortedExits = [...exits].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
-  
-  // Match entries with exits to create trip segments
-  for (let i = 0; i < sortedEntries.length; i++) {
-    const entry = sortedEntries[i];
-    const correspondingExit = sortedExits.find(exit => 
-      new Date(exit.timestamp).getTime() > new Date(entry.timestamp).getTime()
-    );
-    
-    const entryDate = new Date(entry.timestamp);
-    const exitDate = correspondingExit ? new Date(correspondingExit.timestamp) : new Date();
-    const daysInCountry = (exitDate.getTime() - entryDate.getTime()) / (1000 * 60 * 60 * 24);
-    
-    totalDaysInSchengen += daysInCountry;
-    
-    tripSegments.push({
-      country: entry.country || 'Unknown',
-      entryDate: entry.timestamp,
-      exitDate: correspondingExit ? correspondingExit.timestamp : null,
-      daysSpent: daysInCountry,
-      entryLocation: {
-        latitude: entry.latitude,
-        longitude: entry.longitude,
-        address: entry.address
-      },
-      exitLocation: correspondingExit ? {
-        latitude: correspondingExit.latitude,
-        longitude: correspondingExit.longitude,
-        address: correspondingExit.address
-      } : null
-    });
-  }
-  
-  // Calculate trip duration
-  const startDateTime = new Date(startDate || '');
-  const endDateTime = new Date(endDate);
-  const totalDuration = Math.ceil((endDateTime.getTime() - startDateTime.getTime()) / (1000 * 60 * 60 * 24));
-  
-  // Get unique countries visited
-  const countriesVisited = [...new Set(entries.map(entry => entry.country).filter(Boolean))];
-  
-  // Calculate remaining days (assuming 90 days per 180-day period)
-  const remainingDays = Math.max(0, 90 - Math.floor(totalDaysInSchengen));
-  
-  return {
-    id: `trip_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-    startDate: startDate || '',
-    endDate,
-    totalDuration,
-    totalDaysInSchengen: Math.floor(totalDaysInSchengen),
-    remainingDays,
-    countriesVisited,
-    totalEntries: entries.length,
-    totalExits: exits.length,
-    entriesCount: entries.length,
-    exitsCount: exits.length,
-    tripSegments,
-    rawData: {
-      entries: [...entries],
-      exits: [...exits]
+const TRIP_HISTORY_KEY = 'trip_history';
+const CURRENT_LOCATION_KEY = 'current_location';
+
+export class TripService {
+  /**
+   * Get all trips from storage
+   */
+  static async getTripHistory(): Promise<TripHistory> {
+    try {
+      const data = await AsyncStorage.getItem(TRIP_HISTORY_KEY);
+      if (data) {
+        return JSON.parse(data);
+      }
+      return { trips: [] };
+    } catch (error) {
+      console.error('Error getting trip history:', error);
+      return { trips: [] };
     }
-  };
-}
+  }
 
-// Save trip to history
-export async function saveTripToHistory(tripSummary: TripSummary): Promise<boolean> {
-  try {
-    const existingHistory = await AsyncStorage.getItem('schengenTripHistory' as AsyncStorageKeys);
-    const history: Trip[] = existingHistory ? JSON.parse(existingHistory) : [];
+  /**
+   * Save trip history to storage
+   */
+  static async saveTripHistory(history: TripHistory): Promise<void> {
+    try {
+      await AsyncStorage.setItem(TRIP_HISTORY_KEY, JSON.stringify(history));
+    } catch (error) {
+      console.error('Error saving trip history:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Check if a trip is still active (has Schengen entry within 180 days)
+   */
+  static isActiveTrip(trip: Trip): boolean {
+    // Special case: newly created trip with no Schengen entry yet
+    // Consider it active if it has no records (ready for first location)
+    if (!trip.schengenEntryDate && trip.records.length === 0) {
+      return true;
+    }
     
-    // Add new trip to history
-    history.push(tripSummary);
+    // ACTIVE = Has Schengen entry date within past 180 days
+    if (trip.schengenEntryDate) {
+      const now = Date.now();
+      const daysSinceEntry = (now - trip.schengenEntryDate) / (1000 * 60 * 60 * 24);
+      return daysSinceEntry <= 180;
+    }
     
-    // Save updated history
-    await AsyncStorage.setItem('schengenTripHistory' as AsyncStorageKeys, JSON.stringify(history));
-    
-    return true;
-  } catch (error) {
-    console.error('Error saving trip to history:', error);
     return false;
   }
-}
 
-// Migrate old trip history format to new format
-export async function migrateTripHistory(existingHistory?: Trip[]): Promise<Trip[]> {
-  try {
-    let history: Trip[];
+  /**
+   * Get the last active trip (if any)
+   */
+  static async getLastActiveTrip(): Promise<Trip | null> {
+    const history = await this.getTripHistory();
+    console.log(`🔍 Checking for active trips from ${history.trips.length} total trips`);
     
-    if (existingHistory) {
-      history = existingHistory;
-    } else {
-      const storedHistory = await AsyncStorage.getItem('schengenTripHistory' as AsyncStorageKeys);
-      history = storedHistory ? JSON.parse(storedHistory) : [];
+    // Find the most recent trip that is still active
+    const activeTrips = history.trips.filter(trip => {
+      const isActive = this.isActiveTrip(trip);
+      console.log(`Trip ${trip.id}: schengenEntryDate=${trip.schengenEntryDate ? new Date(trip.schengenEntryDate).toLocaleString() : 'None'}, isActive=${isActive}`);
+      
+      if (trip.schengenEntryDate) {
+        const now = Date.now();
+        const daysSinceEntry = (now - trip.schengenEntryDate) / (1000 * 60 * 60 * 24);
+        console.log(`  - Days since entry: ${daysSinceEntry.toFixed(1)}`);
+      }
+      
+      return isActive;
+    });
+    
+    console.log(`Found ${activeTrips.length} active trips`);
+    
+    if (activeTrips.length === 0) return null;
+    
+    // Return the most recent active trip
+    const selectedTrip = activeTrips.sort((a, b) => (b.schengenEntryDate || 0) - (a.schengenEntryDate || 0))[0];
+    console.log(`Selected active trip: ${selectedTrip.id}`);
+    return selectedTrip;
+  }
+
+  /**
+   * Get the most recent trip (active or inactive) that is within 180 days
+   */
+  static async getLastRecentTrip(): Promise<Trip | null> {
+    const history = await this.getTripHistory();
+    
+    if (history.trips.length === 0) return null;
+    
+    // Sort trips by most recent schengenEntryDate
+    const sortedTrips = history.trips.sort((a, b) => (b.schengenEntryDate || 0) - (a.schengenEntryDate || 0));
+    const mostRecentTrip = sortedTrips[0];
+    
+    // Check if within 180 day window
+    if (mostRecentTrip.schengenEntryDate) {
+      const now = Date.now();
+      const daysSinceEntry = (now - mostRecentTrip.schengenEntryDate) / (1000 * 60 * 60 * 24);
+      
+      if (daysSinceEntry <= 180) {
+        return mostRecentTrip;
+      }
     }
     
-    if (history.length === 0) return [];
+    return null;
+  }
+
+  /**
+   * Create a new trip
+   */
+  static createNewTrip(): Trip {
+    return {
+      id: Date.now().toString(),
+      schengenEntryDate: null,
+      schengenExitDate: null,
+      records: []
+    };
+  }
+
+  /**
+   * Add or update a trip in history
+   */
+  static async saveTrip(trip: Trip): Promise<void> {
+    const history = await this.getTripHistory();
     
-    // Sort trips by start date
-    const sortedTrips = history.sort((a, b) => 
-      new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
-    );
+    const existingIndex = history.trips.findIndex(t => t.id === trip.id);
     
-    // Merge trips that are within 180-day periods
-    const mergedTrips: Trip[] = [];
-    let currentPeriod: Trip[] = [];
+    if (existingIndex >= 0) {
+      history.trips[existingIndex] = trip;
+    } else {
+      history.trips.push(trip);
+    }
     
-    for (const trip of sortedTrips) {
-      if (currentPeriod.length === 0) {
-        currentPeriod.push(trip);
+    await this.saveTripHistory(history);
+  }
+
+  /**
+   * Update current location (always, regardless of tracking status)
+   */
+  static async updateCurrentLocation(country: string, isSchengen: boolean): Promise<void> {
+    try {
+      const locationData = {
+        country,
+        isSchengen,
+        timestamp: Date.now()
+      };
+      await AsyncStorage.setItem(CURRENT_LOCATION_KEY, JSON.stringify(locationData));
+    } catch (error) {
+      console.error('Error saving current location:', error);
+    }
+  }
+
+  /**
+   * Get current location
+   */
+  static async getCurrentLocation(): Promise<{
+    country: string | null;
+    isSchengen: boolean;
+    timestamp: number | null;
+  }> {
+    try {
+      const data = await AsyncStorage.getItem(CURRENT_LOCATION_KEY);
+      if (data) {
+        const locationData = JSON.parse(data);
+        return {
+          country: locationData.country,
+          isSchengen: locationData.isSchengen,
+          timestamp: locationData.timestamp
+        };
+      }
+    } catch (error) {
+      console.error('Error getting current location:', error);
+    }
+    
+    return {
+      country: null,
+      isSchengen: false,
+      timestamp: null
+    };
+  }
+
+  /**
+   * Process location change when tracking is active
+   */
+  static async processLocationChange(newCountry: string, isSchengen: boolean): Promise<void> {
+    console.log(`=== PROCESSING LOCATION CHANGE ===`);
+    console.log(`New country: ${newCountry}, isSchengen: ${isSchengen}`);
+    
+    // Get active trip (has Schengen entry within 180 days)
+    const activeTrip = await this.getLastActiveTrip();
+    if (!activeTrip) {
+      console.log('No active trip to process location change');
+      return;
+    }
+
+    console.log(`Active trip found: ${activeTrip.id}`);
+    console.log(`Current records: ${activeTrip.records.length}`);
+    console.log(`Schengen entry date: ${activeTrip.schengenEntryDate ? new Date(activeTrip.schengenEntryDate).toLocaleString() : 'None'}`);
+    console.log(`Schengen exit date: ${activeTrip.schengenExitDate ? new Date(activeTrip.schengenExitDate).toLocaleString() : 'None'}`);
+
+    const now = Date.now();
+    const lastRecord = activeTrip.records[activeTrip.records.length - 1];
+    
+    console.log(`Last record:`, lastRecord);
+    
+    // If no records yet, this is the first location
+    if (!lastRecord) {
+      console.log('No previous records - this is first location');
+      if (isSchengen && newCountry !== 'Outside Schengen') {
+        // First Schengen entry
+        if (!activeTrip.schengenEntryDate) {
+          activeTrip.schengenEntryDate = now;
+          console.log(`Set Schengen entry date: ${new Date(now).toLocaleString()}`);
+        }
+        const newRecord = {
+          country: newCountry,
+          entryDate: now,
+          exitDate: null,
+          isSchengen: true
+        };
+        activeTrip.records.push(newRecord);
+        console.log(`Added first entry record:`, newRecord);
       } else {
-        const lastTrip = currentPeriod[currentPeriod.length - 1];
-        const daysBetween = (new Date(trip.startDate).getTime() - new Date(lastTrip.endDate).getTime()) / (1000 * 60 * 60 * 24);
+        console.log(`First location is outside Schengen (${newCountry}) - no record added`);
+      }
+      await this.saveTrip(activeTrip);
+      console.log('=== SAVED TRIP AFTER FIRST LOCATION ===');
+      return;
+    }
+
+    // Check if we're still in the same country/location AND the record is still active (no exit date)
+    if (lastRecord.country === newCountry && lastRecord.exitDate === null) {
+      console.log(`Still in same location: ${newCountry} with active record - no changes needed`);
+      return; // No change needed
+    }
+
+    console.log(`Location change detected: ${lastRecord.country} → ${newCountry}`);
+
+    // Exit current country if still active (no exit date)
+    if (lastRecord.exitDate === null) {
+      lastRecord.exitDate = now;
+      console.log(`Exited ${lastRecord.country} at ${new Date(now).toLocaleString()}`);
+    } else {
+      console.log(`Previous record already had exit date: ${new Date(lastRecord.exitDate).toLocaleString()}`);
+      console.log(`Adding new record after previous exit...`);
+    }
+
+    // Check Schengen boundary crossing for entry/exit counting
+    const wasInSchengen = lastRecord.isSchengen;
+    const isNowInSchengen = isSchengen && newCountry !== 'Outside Schengen';
+    
+    // SCHENGEN ENTRY: Previous was non-Schengen, current is Schengen
+    if (!wasInSchengen && isNowInSchengen) {
+      if (!activeTrip.schengenEntryDate) {
+        activeTrip.schengenEntryDate = now;
+        console.log(`🟢 SCHENGEN ENTRY: Set entry date ${new Date(now).toLocaleString()}`);
+      } else {
+        console.log(`🟢 SCHENGEN RE-ENTRY: Already have entry date ${new Date(activeTrip.schengenEntryDate).toLocaleString()}`);
+      }
+    }
+    
+    // SCHENGEN EXIT: Previous was Schengen, current is non-Schengen  
+    if (wasInSchengen && !isNowInSchengen) {
+      activeTrip.schengenExitDate = now;
+      console.log(`🔴 SCHENGEN EXIT: Set exit date ${new Date(now).toLocaleString()}`);
+    }
+
+    // Add new country record
+    const newRecord = {
+      country: newCountry,
+      entryDate: now,
+      exitDate: null,
+      isSchengen: isNowInSchengen
+    };
+    activeTrip.records.push(newRecord);
+    console.log(`Added new country record:`, newRecord);
+
+    await this.saveTrip(activeTrip);
+    console.log(`=== SAVED TRIP AFTER LOCATION CHANGE ===`);
+    
+    // Verify the save
+    const verifyTrip = await this.getLastActiveTrip();
+    if (verifyTrip) {
+      console.log(`Verification - Trip now has ${verifyTrip.records.length} records:`);
+      verifyTrip.records.forEach((record, index) => {
+        console.log(`  Record ${index}: ${record.country}, entry: ${new Date(record.entryDate).toLocaleString()}, exit: ${record.exitDate ? new Date(record.exitDate).toLocaleString() : 'Active'}`);
+      });
+    }
+  }
+
+  /**
+   * Get current trip status for display on main screen
+   */
+  static async getCurrentTripStatus(): Promise<{
+    isInTrip: boolean;
+    isTracking: boolean;
+    currentCountry: string | null;
+    schengenEntries: number;
+    schengenExits: number;
+    daysUsedInSchengen: number;
+    daysRemaining: number;
+    tripStartDate: number | null;
+  }> {
+    // Get current location (always available)
+    const currentLocation = await this.getCurrentLocation();
+    
+    const activeTrip = await this.getLastActiveTrip();
+    const now = Date.now();
+    const past180Days = now - (180 * 24 * 60 * 60 * 1000);
+    
+    if (!activeTrip) {
+      return {
+        isInTrip: false,
+        isTracking: false,
+        currentCountry: currentLocation.country,
+        schengenEntries: 0,
+        schengenExits: 0,
+        daysUsedInSchengen: 0,
+        daysRemaining: 90,
+        tripStartDate: null
+      };
+    }
+    
+    // Count Schengen entries and exits in the last 180 days
+    const allTrips = await this.getTripHistory();
+    let schengenEntries = 0;
+    let schengenExits = 0;
+    let totalDaysInSchengen = 0;
+    
+    // Count all trips within 180 days
+    for (const trip of allTrips.trips) {
+      if (trip.schengenEntryDate && trip.schengenEntryDate >= past180Days) {
+        // Calculate days in Schengen for this trip
+        const entryDate = trip.schengenEntryDate;
+        const exitDate = trip.schengenExitDate || now;
+        const days = (exitDate - entryDate) / (1000 * 60 * 60 * 24);
+        totalDaysInSchengen += Math.floor(days);
+      }
+      
+      // Count entries and exits by iterating through records and checking transitions
+      for (let i = 0; i < trip.records.length; i++) {
+        const currentRecord = trip.records[i];
+        const previousRecord = i > 0 ? trip.records[i - 1] : null;
         
-        if (daysBetween <= 180) {
-          // Within 180-day period, add to current period
-          currentPeriod.push(trip);
-        } else {
-          // Start new 180-day period
-          if (currentPeriod.length > 1) {
-            // Merge current period into single trip
-            const mergedTrip = mergeTripPeriod(currentPeriod);
-            mergedTrips.push(mergedTrip);
-          } else {
-            mergedTrips.push(currentPeriod[0]);
+        // Only count records within 180 days
+        if (currentRecord.entryDate >= past180Days) {
+          // ENTRY: Current is Schengen, previous was non-Schengen (or first record)
+          if (currentRecord.isSchengen && (!previousRecord || !previousRecord.isSchengen)) {
+            schengenEntries++;
           }
-          currentPeriod = [trip];
+          
+          // EXIT: Current is non-Schengen, previous was Schengen
+          if (!currentRecord.isSchengen && previousRecord && previousRecord.isSchengen) {
+            schengenExits++;
+          }
         }
       }
     }
     
-    // Handle remaining trips in current period
-    if (currentPeriod.length > 1) {
-      const mergedTrip = mergeTripPeriod(currentPeriod);
-      mergedTrips.push(mergedTrip);
-    } else if (currentPeriod.length === 1) {
-      mergedTrips.push(currentPeriod[0]);
-    }
+    const daysRemaining = Math.max(0, 90 - totalDaysInSchengen);
     
-    // Save merged history
-    await AsyncStorage.setItem('schengenTripHistory' as AsyncStorageKeys, JSON.stringify(mergedTrips));
-    
-    return mergedTrips;
-  } catch (error) {
-    console.error('Error migrating trip history:', error);
-    return [];
-  }
-}
-
-// Helper function to merge multiple trips into a single 180-day period
-function mergeTripPeriod(trips: Trip[]): Trip {
-  const firstTrip = trips[0];
-  const lastTrip = trips[trips.length - 1];
-  
-  // Combine all entries and exits
-  const allEntries: LocationEntry[] = [];
-  const allExits: LocationExit[] = [];
-  const allCountries = new Set<string>();
-  const allSegments: TripSegment[] = [];
-  
-  let totalDaysInSchengen = 0;
-  let totalEntries = 0;
-  let totalExits = 0;
-  
-  trips.forEach(trip => {
-    if (trip.rawData) {
-      allEntries.push(...trip.rawData.entries);
-      allExits.push(...trip.rawData.exits);
-    }
-    
-    trip.countriesVisited.forEach(country => allCountries.add(country));
-    allSegments.push(...trip.tripSegments);
-    totalDaysInSchengen += trip.totalDaysInSchengen;
-    totalEntries += trip.totalEntries;
-    totalExits += trip.totalExits;
-  });
-  
-  // Calculate merged trip duration
-  const startDate = firstTrip.startDate;
-  const endDate = lastTrip.endDate;
-  const totalDuration = Math.ceil((new Date(endDate).getTime() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24));
-  
-  return {
-    id: `merged_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-    startDate,
-    endDate,
-    totalDuration,
-    totalDaysInSchengen,
-    remainingDays: Math.max(0, 90 - totalDaysInSchengen),
-    countriesVisited: Array.from(allCountries),
-    totalEntries,
-    totalExits,
-    entriesCount: totalEntries,
-    exitsCount: totalExits,
-    tripSegments: allSegments.sort((a, b) => new Date(a.entryDate).getTime() - new Date(b.entryDate).getTime()),
-    rawData: {
-      entries: allEntries.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()),
-      exits: allExits.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
-    }
-  };
-}
-
-// Add manual exit to a trip
-export async function addManualExit(
-  tripHistory: Trip[], 
-  tripIndex: number, 
-  entryIndex: number, 
-  exitDate: Date
-): Promise<Trip[]> {
-  try {
-    const updatedHistory = [...tripHistory];
-    const trip = updatedHistory[tripIndex];
-    
-    if (!trip || !trip.rawData || !trip.rawData.entries[entryIndex]) {
-      throw new Error('Invalid trip or entry index');
-    }
-    
-    const entry = trip.rawData.entries[entryIndex];
-    
-    // Create manual exit
-    const manualExit: LocationExit = {
-      timestamp: exitDate.toISOString(),
-      latitude: entry.latitude,
-      longitude: entry.longitude,
-      address: `Manual exit from ${entry.country || 'Unknown'}`,
-      country: entry.country,
-      isManualExit: true
+    return {
+      isInTrip: true,
+      isTracking: true, // Will be updated by MainScreen based on LocationTrackingService
+      currentCountry: currentLocation.country, // Always show real-time location
+      schengenEntries,
+      schengenExits,
+      daysUsedInSchengen: totalDaysInSchengen,
+      daysRemaining,
+      tripStartDate: activeTrip.schengenEntryDate
     };
-    
-    // Add to trip's exits
-    trip.rawData.exits.push(manualExit);
-    
-    // Regenerate trip summary with new exit
-    const newTrackingData: TrackingData = {
-      entries: trip.rawData.entries,
-      exits: trip.rawData.exits,
-      startDate: trip.startDate,
-      isTracking: false,
-      isActive: false
-    };
-    
-    const updatedSummary = generateTripSummary(newTrackingData);
-    
-    // Update trip with new summary data
-    updatedHistory[tripIndex] = {
-      ...trip,
-      ...updatedSummary,
-      id: trip.id // Keep original ID
-    };
-    
-    // Save updated history
-    await AsyncStorage.setItem('schengenTripHistory' as AsyncStorageKeys, JSON.stringify(updatedHistory));
-    
-    return updatedHistory;
-  } catch (error) {
-    console.error('Error adding manual exit:', error);
-    throw error;
   }
-}
-
-// Get tracking data from AsyncStorage
-export async function getTrackingData(): Promise<TrackingData | null> {
-  try {
-    const data = await AsyncStorage.getItem('schengenTrackingData' as AsyncStorageKeys);
-    return data ? JSON.parse(data) : null;
-  } catch (error) {
-    console.error('Error loading tracking data:', error);
-    return null;
-  }
-}
-
-// Save tracking data to AsyncStorage
-export async function saveTrackingData(trackingData: TrackingData): Promise<void> {
-  try {
-    await AsyncStorage.setItem('schengenTrackingData' as AsyncStorageKeys, JSON.stringify(trackingData));
-  } catch (error) {
-    console.error('Error saving tracking data:', error);
-    throw error;
-  }
-}
-
-// Get trip history from AsyncStorage
-export async function getTripHistory(): Promise<TripSummary[]> {
-  try {
-    const history = await AsyncStorage.getItem('schengenTripHistory' as AsyncStorageKeys);
-    return history ? JSON.parse(history) : [];
-  } catch (error) {
-    console.error('Error loading trip history:', error);
-    return [];
-  }
-}
-
-// Migrate old data - alias for migrateTripHistory
-export async function migrateOldData(): Promise<Trip[]> {
-  return migrateTripHistory();
 }

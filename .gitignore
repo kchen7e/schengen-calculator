@@ -75,6 +75,10 @@ local.properties
 # Bundle artifacts
 *.jsbundle
 
+# Native build directories
+ios/
+android/
+
 # CocoaPods
 /ios/Pods/
 
@@ -128,7 +132,21 @@ logs
 *.sln
 *.sw?
 
+# EAS Build
+.easignore
+
+# Build artifacts and logs
+*.aab
+*.apk
+*.ipa
+*.app
+*.tar.gz
+.expo/xcodebuild.log
+
 # App specific backups and temp files
 *_old.*
 *.backup
 *.bak
+
+# Claude AI assistant files
+.claude/
