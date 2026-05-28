@@ -1,15 +1,33 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
-import * as Notifications from 'expo-notifications';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isInSchengenArea } from '../data/schengenData';
+import { getLanguageStrings } from '../data/languageData';
+import { getSettings } from './SettingsService';
 import { TripService } from './TripService';
-import type { Trip, CountryRecord } from '../types';
 
 // Background task name
 export const BACKGROUND_LOCATION_TASK = 'background-location-task';
+const TRACKING_ACTIVE_KEY = 'tracking_active';
 
 // Tracking state
 let isCurrentlyTracking = false;
+
+async function setTrackingActive(active: boolean): Promise<void> {
+  isCurrentlyTracking = active;
+  await AsyncStorage.setItem(TRACKING_ACTIVE_KEY, active ? 'true' : 'false');
+}
+
+async function getTrackingActive(): Promise<boolean> {
+  try {
+    const storedValue = await AsyncStorage.getItem(TRACKING_ACTIVE_KEY);
+    isCurrentlyTracking = storedValue === 'true';
+  } catch (error) {
+    console.warn('Failed to read tracking state:', error);
+  }
+
+  return isCurrentlyTracking;
+}
 
 // Function to process location - always update current location, only process trips when tracking
 async function processLocation(location: Location.LocationObject): Promise<void> {
@@ -44,7 +62,8 @@ async function processLocation(location: Location.LocationObject): Promise<void>
     
     console.log(`📊 Previous location: ${previousLocation.country || 'None'}`);
     console.log(`🔄 Location changed: ${locationChanged}`);
-    console.log(`🎯 Tracking active: ${isCurrentlyTracking}`);
+    const trackingActive = await getTrackingActive();
+    console.log(`🎯 Tracking active: ${trackingActive}`);
     
     // ALWAYS update current location regardless of tracking status
     const locationToStore = currentCountry || 'Outside Schengen';
@@ -52,7 +71,7 @@ async function processLocation(location: Location.LocationObject): Promise<void>
     console.log(`✅ Updated current location storage: ${locationToStore}`);
 
     // Only process trip data if tracking is active
-    if (!isCurrentlyTracking) {
+    if (!trackingActive) {
       console.log('⏸️  Tracking not active, skipping trip processing');
       return;
     }
@@ -169,24 +188,27 @@ export async function startLocationMonitoring(): Promise<void> {
       console.warn('Background location permission not granted, monitoring may be limited');
     }
     
-    // Hybrid approach: High-frequency for tourism, efficient for stationary periods
-    // Good balance for border crossings while preserving battery
+    // Battery-aware tracking: enough to catch border/country changes without minute-by-minute GPS polling.
     const isRunning = await Location.hasStartedLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
     if (!isRunning) {
+      const settings = await getSettings();
+      const strings = getLanguageStrings(settings.language);
       await Location.startLocationUpdatesAsync(BACKGROUND_LOCATION_TASK, {
-        accuracy: Location.Accuracy.High, // High accuracy for precise border detection
-        timeInterval: 60000, // 1 minute intervals for tourism responsiveness
-        distanceInterval: 500, // 500 meters - detect movement between cities/borders
-        deferredUpdatesInterval: 300000, // 5 minutes when stationary
+        accuracy: Location.Accuracy.Balanced,
+        timeInterval: 900000,
+        distanceInterval: 5000,
+        deferredUpdatesInterval: 900000,
+        pausesUpdatesAutomatically: true,
         showsBackgroundLocationIndicator: false,
         foregroundService: {
-          notificationTitle: 'Schengen Calculator',
-          notificationBody: 'Tracking for border crossings',
+          notificationTitle: strings.schengenCalculator,
+          notificationBody: strings.monitoringSchengenBorderCrossings,
+          killServiceOnDestroy: false,
         },
       });
-      console.log('Tourism-optimized location tracking started');
+      console.log('Battery-aware location tracking started');
     } else {
-      console.log('Tourism-optimized location tracking already running');
+      console.log('Battery-aware location tracking already running');
     }
     
     // Immediately get and process current location
@@ -217,8 +239,8 @@ export async function startTracking(): Promise<void> {
     // Ensure location monitoring is running
     await startLocationMonitoring();
     
-    // Set tracking state
-    isCurrentlyTracking = true;
+    // Persist tracking state so background task callbacks keep recording after app restarts.
+    await setTrackingActive(true);
     
     // Get or create active trip
     let activeTrip = await TripService.getLastActiveTrip();
@@ -263,8 +285,7 @@ export async function stopTracking(): Promise<void> {
   try {
     console.log('Stopping location tracking...');
     
-    // Set tracking state
-    isCurrentlyTracking = false;
+    await setTrackingActive(false);
     
     // Try to stop background location updates (ignore if not running)
     try {
@@ -297,7 +318,7 @@ export async function stopTracking(): Promise<void> {
 
 // Function to check if tracking is currently active
 export async function isTrackingActive(): Promise<boolean> {
-  return isCurrentlyTracking;
+  return getTrackingActive();
 }
 
 // Function to manually check and process current location (for testing)
@@ -322,3 +343,5 @@ export async function checkCurrentLocationNow(): Promise<void> {
     throw error;
   }
 }
+
+defineBackgroundTask();
