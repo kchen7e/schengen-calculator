@@ -58,18 +58,6 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
     });
   };
 
-  const formatDateTime = (timestamp: number) => {
-    return new Date(timestamp).toLocaleString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
-    });
-  };
-
   const calculateTripSummary = (trip: Trip) => {
     const totalDays = trip.schengenEntryDate && trip.schengenExitDate 
       ? calculateInclusiveCalendarDays(trip.schengenEntryDate, trip.schengenExitDate)
@@ -81,7 +69,7 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
     const countriesVisited = allCountries.filter(country => country !== 'Outside Schengen');
     const schengenEntries = trip.schengenEntryDate ? 1 : 0;
     const schengenExits = trip.schengenExitDate ? 1 : 0;
-    const isActive = trip.records.length > 0 && trip.records[trip.records.length - 1].exitDate === null;
+    const isActive = !!trip.schengenEntryDate && !trip.schengenExitDate;
 
     return {
       totalDays,

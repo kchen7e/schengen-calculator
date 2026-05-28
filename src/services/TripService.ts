@@ -38,19 +38,18 @@ export class TripService {
    * Check if a trip is still active (has Schengen entry within 180 days)
    */
   static isActiveTrip(trip: Trip): boolean {
-    // Special case: newly created trip with no Schengen entry yet
-    // Consider it active if it has no records (ready for first location)
+    // Newly created trip with no Schengen entry yet (ready for first location)
     if (!trip.schengenEntryDate && trip.records.length === 0) {
       return true;
     }
-    
-    // ACTIVE = Has Schengen entry date within past 180 days
-    if (trip.schengenEntryDate) {
+
+    // ACTIVE = Has Schengen entry within past 180 days AND has not exited
+    if (trip.schengenEntryDate && !trip.schengenExitDate) {
       const now = Date.now();
       const daysSinceEntry = (now - trip.schengenEntryDate) / (1000 * 60 * 60 * 24);
       return daysSinceEntry <= 180;
     }
-    
+
     return false;
   }
 
@@ -314,52 +313,46 @@ export class TripService {
     const past180Days = now - (180 * 24 * 60 * 60 * 1000);
     
     if (!activeTrip) {
+      // Still count past trips within the 180-day window for legal status display
+      const allTrips = await this.getTripHistory();
+      const allRecords = allTrips.trips.flatMap(trip => trip.records);
+      let entries = 0;
+      let exits = 0;
+      for (const trip of allTrips.trips) {
+        if (trip.schengenEntryDate && trip.schengenEntryDate >= past180Days) entries++;
+        if (trip.schengenExitDate && trip.schengenExitDate >= past180Days) exits++;
+      }
+      const daysUsed = calculateSchengenDaysUsed(allRecords, now);
       return {
         isInTrip: false,
         isTracking: false,
         currentCountry: currentLocation.country,
-        schengenEntries: 0,
-        schengenExits: 0,
-        daysUsedInSchengen: 0,
-        daysRemaining: 90,
+        schengenEntries: entries,
+        schengenExits: exits,
+        daysUsedInSchengen: daysUsed,
+        daysRemaining: Math.max(0, 90 - daysUsed),
         tripStartDate: null
       };
     }
     
-    // Count Schengen entries and exits in the last 180 days
+    // Aggregate all records across trips within the 180-day rolling window
     const allTrips = await this.getTripHistory();
+    const allRecords = allTrips.trips.flatMap(trip => trip.records);
+
     let schengenEntries = 0;
     let schengenExits = 0;
-    let totalDaysInSchengen = 0;
-    
-    // Count all trips within 180 days
+
     for (const trip of allTrips.trips) {
-      totalDaysInSchengen += calculateSchengenDaysUsed(trip.records, now);
-      
-      // Count entries and exits by iterating through records and checking transitions
-      for (let i = 0; i < trip.records.length; i++) {
-        const currentRecord = trip.records[i];
-        const previousRecord = i > 0 ? trip.records[i - 1] : null;
-        
-        // Only count records within 180 days
-        if (currentRecord.entryDate >= past180Days) {
-          // ENTRY: Current is Schengen, previous was non-Schengen (or first record)
-          if (currentRecord.isSchengen && (!previousRecord || !previousRecord.isSchengen)) {
-            schengenEntries++;
-          }
-          
-          // EXIT: Current is non-Schengen, previous was Schengen
-          if (!currentRecord.isSchengen && previousRecord && previousRecord.isSchengen) {
-            schengenExits++;
-          }
-        }
+      if (trip.schengenEntryDate && trip.schengenEntryDate >= past180Days) {
+        schengenEntries++;
+      }
+      if (trip.schengenExitDate && trip.schengenExitDate >= past180Days) {
+        schengenExits++;
       }
     }
-    
-    const daysRemaining = calculateSchengenDaysRemaining(
-      allTrips.trips.flatMap(trip => trip.records),
-      now
-    );
+
+    const totalDaysInSchengen = calculateSchengenDaysUsed(allRecords, now);
+    const daysRemaining = calculateSchengenDaysRemaining(allRecords, now);
     
     return {
       isInTrip: true,
