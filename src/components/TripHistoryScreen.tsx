@@ -11,7 +11,7 @@ import { useTranslation } from '../hooks/useLanguage';
 import { TripService } from '../services/TripService';
 import { formatCountryDisplay } from '../data/schengenData';
 import { getCountryName } from '../data/languageData';
-import { calculateInclusiveCalendarDays } from '../services/SchengenRuleCalculator';
+import { calculateSchengenDaysUsed } from '../services/SchengenRuleCalculator';
 import SwipeableRow from './SwipeableRow';
 import TripDetailsModal from './TripDetailsModal';
 import type { TripHistoryScreenProps, Trip } from '../types';
@@ -59,11 +59,7 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
   };
 
   const calculateTripSummary = (trip: Trip) => {
-    const totalDays = trip.schengenEntryDate && trip.schengenExitDate 
-      ? calculateInclusiveCalendarDays(trip.schengenEntryDate, trip.schengenExitDate)
-      : trip.schengenEntryDate 
-        ? calculateInclusiveCalendarDays(trip.schengenEntryDate, Date.now())
-        : 0;
+    const totalDays = calculateSchengenDaysUsed(trip.records);
 
     const allCountries = [...new Set(trip.records.map(record => record.country))];
     const countriesVisited = allCountries.filter(country => country !== 'Outside Schengen');

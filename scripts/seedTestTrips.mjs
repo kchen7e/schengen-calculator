@@ -1,9 +1,11 @@
 import { readFileSync, writeFileSync } from 'fs';
+import { execSync } from 'child_process';
 
-const DEVICE_ID = '209B7136-B0F6-445E-AE60-0E64671C5509';
-const APP_ID = 'B1AB08FD-5EF7-4292-AEB3-71B38F0583DD';
+const BUNDLE_ID = 'de.storm7e.schengencalculator';
+const dataContainer = execSync(`xcrun simctl get_app_container booted "${BUNDLE_ID}" data`, { encoding: 'utf8' }).trim();
+const MANIFEST_PATH = `${dataContainer}/Library/Application Support/${BUNDLE_ID}/RCTAsyncLocalStorage_V1/manifest.json`;
 
-const MANIFEST_PATH = `/Users/kchen/Library/Developer/CoreSimulator/Devices/${DEVICE_ID}/data/Containers/Data/Application/${APP_ID}/Library/Application Support/de.storm7e.schengencalculator/RCTAsyncLocalStorage_V1/manifest.json`;
+console.log('Container:', dataContainer);
 
 const DAY = 1000 * 60 * 60 * 24;
 const now = Date.now();
