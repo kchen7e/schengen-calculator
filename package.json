@@ -17,19 +17,30 @@
     "build:local:android": "npx expo run:android",
     "start:expo-go": "npx expo start --tunnel",
     "prebuild": "npx expo prebuild",
-    "prebuild:clean": "npx expo prebuild --clean"
+    "prebuild:clean": "npx expo prebuild --clean",
+    "test:schengen-rule": "npx tsc scripts/schengenRuleTests.ts src/services/SchengenRuleCalculator.ts --module commonjs --target es2020 --esModuleInterop --skipLibCheck --outDir /tmp/schengen-rule-tests && node /tmp/schengen-rule-tests/scripts/schengenRuleTests.js",
+    "test:schengen-location": "npx tsc scripts/schengenLocationTests.ts src/data/schengenData.ts --module commonjs --target es2020 --esModuleInterop --skipLibCheck --outDir /tmp/schengen-location-tests && node /tmp/schengen-location-tests/scripts/schengenLocationTests.js",
+    "sim:loc:clear": "xcrun simctl location booted clear",
+    "sim:loc:london": "xcrun simctl location booted set 51.5074,-0.1278",
+    "sim:loc:paris": "xcrun simctl location booted set 48.8566,2.3522",
+    "sim:loc:berlin": "xcrun simctl location booted set 52.5200,13.4050",
+    "sim:loc:zurich": "xcrun simctl location booted set 47.3769,8.5417",
+    "sim:loc:rome": "xcrun simctl location booted set 41.9028,12.4964",
+    "sim:route:uk-fr-de": "xcrun simctl location booted start --interval=5 51.5074,-0.1278 48.8566,2.3522 52.5200,13.4050"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.1.2",
-    "expo": "~53.0.20",
+    "expo": "~53.0.27",
     "expo-background-fetch": "^13.1.6",
     "expo-dev-client": "~5.2.4",
+    "expo-localization": "~16.1.6",
     "expo-location": "^18.1.6",
-    "expo-notifications": "^0.31.4",
+    "expo-notifications": "~0.31.5",
     "expo-status-bar": "~2.2.3",
+    "expo-system-ui": "~5.0.11",
     "expo-task-manager": "^13.1.6",
     "react": "19.0.0",
-    "react-native": "0.79.5"
+    "react-native": "0.79.6"
   },
   "devDependencies": {
     "@babel/core": "^7.20.0",

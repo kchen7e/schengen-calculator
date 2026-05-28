@@ -47,6 +47,8 @@ export default {
       favicon: "./assets/favicon.png"
     },
     plugins: [
+      "./plugins/withFmtCxx17",
+      "expo-localization",
       [
         "expo-location",
         {
