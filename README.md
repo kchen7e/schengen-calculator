@@ -6,6 +6,8 @@
 
 Track your Schengen Area visits and stay within the 90/180-day rule.
 
+[中文](README_CN.md)
+
 ## How It Works
 
 Schengen90 uses your device's **operating system location services** to detect border crossings. You don't need to manually log entries and exits — the OS notifies the app when you change countries, and Schengen90 records the transition.
