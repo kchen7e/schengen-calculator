@@ -22,11 +22,8 @@ const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onCl
 
   const formatCompactDateTime = (timestamp: number): string => {
     const date = new Date(timestamp);
-    const day = date.getDate().toString().padStart(2, '0');
-    const month = date.toLocaleDateString(undefined, { month: 'short' }).toUpperCase();
-    const hours = date.getHours().toString().padStart(2, '0');
-    const minutes = date.getMinutes().toString().padStart(2, '0');
-    return `${day}${month} ${hours}:${minutes}`;
+    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+      + ' ' + date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
   };
 
   const calculateRecordDuration = (record: any): number => {
