@@ -85,31 +85,6 @@ export class TripService {
   }
 
   /**
-   * Get the most recent trip (active or inactive) that is within 180 days
-   */
-  static async getLastRecentTrip(): Promise<Trip | null> {
-    const history = await this.getTripHistory();
-    
-    if (history.trips.length === 0) return null;
-    
-    // Sort trips by most recent schengenEntryDate
-    const sortedTrips = history.trips.sort((a, b) => (b.schengenEntryDate || 0) - (a.schengenEntryDate || 0));
-    const mostRecentTrip = sortedTrips[0];
-    
-    // Check if within 180 day window
-    if (mostRecentTrip.schengenEntryDate) {
-      const now = Date.now();
-      const daysSinceEntry = (now - mostRecentTrip.schengenEntryDate) / (1000 * 60 * 60 * 24);
-      
-      if (daysSinceEntry <= 180) {
-        return mostRecentTrip;
-      }
-    }
-    
-    return null;
-  }
-
-  /**
    * Create a new trip
    */
   static createNewTrip(): Trip {

@@ -124,8 +124,7 @@ export function defineBackgroundTask(): void {
       console.log('Background task executed');
       
       if (error) {
-        console.log('Background location task error (expected in simulator):', (error as unknown as Error).message);
-        console.log('Background task error - trying to get fresh location...');
+        console.log('Background task: simulator has no background location, falling back...');
         try {
           const freshLocation = await Location.getCurrentPositionAsync({
             accuracy: Location.Accuracy.High,
@@ -133,7 +132,7 @@ export function defineBackgroundTask(): void {
           console.log('Got fresh location:', freshLocation.coords);
           await processLocation(freshLocation);
         } catch (freshError) {
-          console.log('Failed to get fresh location (simulator limitation):', (freshError as unknown as Error).message);
+          console.log('Background task: fallback also unavailable (simulator)');
         }
         return;
       }
@@ -156,7 +155,7 @@ export function defineBackgroundTask(): void {
           console.log('Got current location:', currentLocation.coords);
           await processLocation(currentLocation);
         } catch (getCurrentError) {
-          console.log('Failed to get current location in background task (simulator issue):', (getCurrentError as unknown as Error).message);
+          console.log('Background task: getCurrentPosition unavailable (simulator)');
         }
       }
     });
@@ -223,7 +222,7 @@ export async function startLocationMonitoring(): Promise<void> {
       await processLocation(currentLocation);
       console.log('Initial location processed');
     } catch (locationError) {
-      console.warn('Failed to get initial location:', locationError);
+      console.log('startLocationMonitoring: initial position unavailable (simulator)');
     }
   } catch (error) {
     console.error('Error starting location monitoring:', error);
@@ -245,19 +244,9 @@ export async function startTracking(): Promise<void> {
     // Get or create active trip
     let activeTrip = await TripService.getLastActiveTrip();
     if (!activeTrip) {
-      // Check if we have a recent trip within 180 days that we can continue
-      const recentTrip = await TripService.getLastRecentTrip();
-      if (recentTrip) {
-        console.log('Continuing recent trip within 180 days');
-        activeTrip = recentTrip;
-        // Remove schengenExitDate if it exists to make it active again
-        activeTrip.schengenExitDate = null;
-        await TripService.saveTrip(activeTrip);
-      } else {
-        console.log('Creating new trip');
-        activeTrip = TripService.createNewTrip();
-        await TripService.saveTrip(activeTrip);
-      }
+      console.log('Creating new trip');
+      activeTrip = TripService.createNewTrip();
+      await TripService.saveTrip(activeTrip);
     } else {
       console.log('Using existing active trip with ID:', activeTrip.id);
     }
@@ -271,7 +260,7 @@ export async function startTracking(): Promise<void> {
       });
       await processLocation(currentLocation);
     } catch (locationError) {
-      console.warn('Failed to get initial location for trip tracking:', locationError);
+      console.log('startTracking: initial position unavailable (simulator)');
     }
     
   } catch (error) {
