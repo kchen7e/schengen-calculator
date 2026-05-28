@@ -167,8 +167,6 @@ const SCHENGEN_COUNTRY_FLAGS: Record<keyof SchengenCountries, string> = {
   Switzerland: '🇨🇭'
 };
 
-const SCHENGEN_LABEL = 'SCH';
-
 function isSchengenCountry(country: string): country is keyof SchengenCountries {
   return country in SCHENGEN_COUNTRIES;
 }
@@ -177,12 +175,10 @@ export function getCountryFlag(country: string): string {
   return isSchengenCountry(country) ? SCHENGEN_COUNTRY_FLAGS[country] : '🌍';
 }
 
-export function formatCountryDisplay(country: string, isSchengen?: boolean, displayName?: string): string {
-  const inSchengen = isSchengen ?? isSchengenCountry(country);
-  const label = inSchengen ? ` ${SCHENGEN_LABEL}` : '';
+export function formatCountryDisplay(country: string, _isSchengen?: boolean, displayName?: string): string {
   const name = displayName || country;
 
-  return `${getCountryFlag(country)} ${name}${label}`;
+  return `${getCountryFlag(country)} ${name}`;
 }
 
 // Point-in-polygon algorithm using ray casting

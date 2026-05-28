@@ -9,6 +9,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { getAppStyles, useThemedStyles, useStatusBarTheme } from '../styles';
 import { useTranslation } from '../hooks/useLanguage';
+import { formatCountryDisplay } from '../data/schengenData';
 import { getCountryName } from '../data/languageData';
 import { TripService } from '../services/TripService';
 import { startTracking, stopTracking, isTrackingActive, startLocationMonitoring } from '../services/LocationTrackingService';
@@ -116,7 +117,7 @@ const MainScreen: React.FC<MainScreenProps> = ({ onViewTripHistory, onViewSettin
     if (!tripStatus.currentCountry) {
       return tripStatus.isTracking ? t.tracking : t.notTracking;
     }
-    return getCountryName(tripStatus.currentCountry, t);
+    return formatCountryDisplay(tripStatus.currentCountry, undefined, getCountryName(tripStatus.currentCountry, t));
   };
 
   return (
