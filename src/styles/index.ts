@@ -9,7 +9,8 @@ export {
   darkColors, 
   getColors, 
   getCurrentColorScheme, 
-  useSystemTheme 
+  useSystemTheme,
+  useStatusBarTheme
 } from './theme';
 export type { Colors, ThemeMode } from './theme';
 

@@ -4,12 +4,13 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Alert
+  Alert,
+  Modal
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { getAppStyles, useThemedStyles } from '../styles';
+import { getAppStyles, useThemedStyles, useStatusBarTheme } from '../styles';
 import { useTranslation } from '../hooks/useLanguage';
-import { 
+import {
   getSettings, 
   saveSettings, 
   type AppSettings, 
@@ -23,6 +24,7 @@ interface SettingsScreenProps {
 
 const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
   const appStyles = useThemedStyles(getAppStyles);
+  const statusBarStyle = useStatusBarTheme();
   const { strings: t } = useTranslation();
   
   const [settings, setSettings] = useState<AppSettings>({
@@ -30,14 +32,14 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
     language: 'en'
   });
   const [isLoading, setIsLoading] = useState(true);
-  const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
+  const [isLanguagePickerVisible, setIsLanguagePickerVisible] = useState(false);
 
   const LANGUAGE_OPTIONS: { value: LanguagePreference; label: string }[] = [
     { value: 'en', label: 'English' },
-    { value: 'es', label: 'Español' },
-    { value: 'fr', label: 'Français' },
-    { value: 'de', label: 'Deutsch' },
-    { value: 'it', label: 'Italiano' }
+    { value: 'zh', label: '中文' },
+    { value: 'hi', label: 'हिन्दी' },
+    { value: 'tr', label: 'Türkçe' },
+    { value: 'ar', label: 'العربية' }
   ];
 
   const THEME_OPTIONS: { value: ThemePreference; label: string; description: string }[] = [
@@ -78,7 +80,7 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
       const newSettings = { ...settings, language };
       await saveSettings(newSettings);
       setSettings(newSettings);
-      setShowLanguageDropdown(false);
+      setIsLanguagePickerVisible(false);
     } catch (error) {
       console.error('Error saving language preference:', error);
       Alert.alert(t.error, t.failedToSaveLanguagePreference);
@@ -93,7 +95,7 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
   if (isLoading) {
     return (
       <View style={[appStyles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <StatusBar style="auto" />
+        <StatusBar style={statusBarStyle} />
         <Text style={appStyles.title}>{t.loadingSettings}</Text>
       </View>
     );
@@ -101,110 +103,103 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
 
   return (
     <View style={appStyles.container}>
-      <StatusBar style="auto" />
+      <StatusBar style={statusBarStyle} />
       
-      <ScrollView contentContainerStyle={appStyles.scrollContainer}>
-        {/* Header */}
-        <View style={appStyles.statusContainer}>
-          <TouchableOpacity 
-            style={[appStyles.historyButton, { marginBottom: 20 }]}
-            onPress={onBack}
-          >
-            <Text style={appStyles.buttonText}>{t.back}</Text>
-          </TouchableOpacity>
-          <Text style={appStyles.title}>{t.settings}</Text>
-        </View>
-
-        {/* Theme Section */}
-        <View style={[appStyles.statBox, { marginBottom: 30 }]}>
-          <Text style={[appStyles.statLabel, { fontSize: 18, fontWeight: 'bold', marginBottom: 15 }]}>
-            {t.theme}
-          </Text>
-          
-          {THEME_OPTIONS.map((option) => (
-            <TouchableOpacity
-              key={option.value}
-              style={[
-                appStyles.historyButton,
-                {
-                  backgroundColor: settings.theme === option.value 
-                    ? appStyles.startButton.backgroundColor 
-                    : appStyles.historyButton.backgroundColor,
-                  marginBottom: 10,
-                  paddingVertical: 15
-                }
-              ]}
-              onPress={() => handleThemeChange(option.value)}
+      <ScrollView contentContainerStyle={appStyles.settingsScrollContainer}>
+        <View style={appStyles.settingsContent}>
+          <View style={appStyles.settingsHeader}>
+            <TouchableOpacity 
+              style={appStyles.settingsBackButton}
+              onPress={onBack}
             >
-              <View>
-                <Text style={[
-                  appStyles.buttonText,
-                  { fontWeight: settings.theme === option.value ? 'bold' : 'normal' }
-                ]}>
-                  {option.label}
-                </Text>
-                <Text style={[
-                  appStyles.buttonText,
-                  { fontSize: 12, opacity: 0.8, marginTop: 2 }
-                ]}>
-                  {option.description}
-                </Text>
-              </View>
+              <Text style={appStyles.buttonText}>{t.back}</Text>
             </TouchableOpacity>
-          ))}
-        </View>
+            <Text style={appStyles.title}>{t.settings}</Text>
+          </View>
 
-        {/* Language Section */}
-        <View style={[appStyles.statBox, { marginBottom: 30 }]}>
-          <Text style={[appStyles.statLabel, { fontSize: 18, fontWeight: 'bold', marginBottom: 15 }]}>
-            {t.language}
-          </Text>
-          
-          <TouchableOpacity
-            style={[appStyles.historyButton, { paddingVertical: 15 }]}
-            onPress={() => setShowLanguageDropdown(!showLanguageDropdown)}
-          >
-            <Text style={appStyles.buttonText}>
-              {getSelectedLanguageLabel()} {showLanguageDropdown ? '▲' : '▼'}
+          <View style={appStyles.settingsSection}>
+            <Text style={appStyles.settingsSectionTitle}>
+              {t.theme}
             </Text>
-          </TouchableOpacity>
-          
-          {showLanguageDropdown && (
-            <View style={{ marginTop: 10 }}>
-              {LANGUAGE_OPTIONS.map((option) => (
-                <TouchableOpacity
-                  key={option.value}
-                  style={[
-                    appStyles.historyButton,
-                    {
-                      backgroundColor: settings.language === option.value 
-                        ? appStyles.startButton.backgroundColor 
-                        : appStyles.historyButton.backgroundColor,
-                      marginBottom: 5,
-                      paddingVertical: 12
-                    }
-                  ]}
-                  onPress={() => handleLanguageChange(option.value)}
-                >
+            
+            {THEME_OPTIONS.map((option) => (
+              <TouchableOpacity
+                key={option.value}
+                style={[
+                  appStyles.settingsOption,
+                  settings.theme === option.value && appStyles.settingsOptionSelected
+                ]}
+                onPress={() => handleThemeChange(option.value)}
+              >
+                <View>
                   <Text style={[
-                    appStyles.buttonText,
-                    { fontWeight: settings.language === option.value ? 'bold' : 'normal' }
+                    appStyles.settingsOptionText,
+                    settings.theme === option.value && appStyles.settingsOptionTextSelected
                   ]}>
                     {option.label}
                   </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
-        </View>
+                  <Text style={[
+                    appStyles.settingsOptionDescription,
+                    settings.theme === option.value && appStyles.settingsOptionDescriptionSelected
+                  ]}>
+                    {option.description}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
 
-        {/* Info Section */}
-        <View style={appStyles.infoContainer}>
-          <Text style={appStyles.infoText}>
-            {t.settingsAutomaticallySaved}
-          </Text>
+          <View style={appStyles.settingsSection}>
+            <Text style={appStyles.settingsSectionTitle}>
+              {t.language}
+            </Text>
+            
+            <TouchableOpacity
+              style={appStyles.settingsPickerButton}
+              onPress={() => setIsLanguagePickerVisible(true)}
+            >
+              <Text style={appStyles.settingsPickerButtonText}>
+                {getSelectedLanguageLabel()}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
         </View>
       </ScrollView>
+
+      <Modal
+        animationType="fade"
+        transparent
+        visible={isLanguagePickerVisible}
+        onRequestClose={() => setIsLanguagePickerVisible(false)}
+      >
+        <TouchableOpacity
+          activeOpacity={1}
+          style={appStyles.modalBackdrop}
+          onPress={() => setIsLanguagePickerVisible(false)}
+        >
+          <TouchableOpacity activeOpacity={1} style={appStyles.pickerModal}>
+            <Text style={appStyles.pickerModalTitle}>{t.language}</Text>
+            {LANGUAGE_OPTIONS.map((option) => (
+              <TouchableOpacity
+                key={option.value}
+                style={[
+                  appStyles.pickerOption,
+                  settings.language === option.value && appStyles.pickerOptionSelected
+                ]}
+                onPress={() => handleLanguageChange(option.value)}
+              >
+                <Text style={[
+                  appStyles.pickerOptionText,
+                  settings.language === option.value && appStyles.pickerOptionTextSelected
+                ]}>
+                  {option.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 };

@@ -1,8 +1,10 @@
 import React from 'react';
 import { Appearance, ColorSchemeName } from 'react-native';
-import { getSettings, type ThemePreference } from '../services/SettingsService';
+import { getSettings, subscribeToSettingsChanges, type ThemePreference } from '../services/SettingsService';
+import type { StatusBarStyle } from 'expo-status-bar';
 
 export type ThemeMode = 'light' | 'dark' | 'auto';
+export type AppColorScheme = NonNullable<ColorSchemeName>;
 
 export interface Colors {
   // Background colors
@@ -116,11 +118,11 @@ export const getColors = (colorScheme: ColorSchemeName): Colors => {
   return colorScheme === 'dark' ? darkColors : lightColors;
 };
 
-export const getCurrentColorScheme = (): ColorSchemeName => {
-  return Appearance.getColorScheme();
+export const getCurrentColorScheme = (): AppColorScheme => {
+  return Appearance.getColorScheme() ?? 'light';
 };
 
-export const getEffectiveColorScheme = async (themePreference?: ThemePreference): Promise<ColorSchemeName> => {
+export const getEffectiveColorScheme = async (themePreference?: ThemePreference): Promise<AppColorScheme> => {
   const preference = themePreference || (await getSettings()).theme;
   
   if (preference === 'auto') {
@@ -130,47 +132,44 @@ export const getEffectiveColorScheme = async (themePreference?: ThemePreference)
   return preference === 'dark' ? 'dark' : 'light';
 };
 
-export const useSystemTheme = () => {
-  const [colorScheme, setColorScheme] = React.useState<ColorSchemeName>(getCurrentColorScheme());
+export const useSystemTheme = (): AppColorScheme => {
+  const [colorScheme, setColorScheme] = React.useState<AppColorScheme>(getCurrentColorScheme());
   const [userPreference, setUserPreference] = React.useState<ThemePreference>('auto');
-  
-  React.useEffect(() => {
-    // Load user preference
-    getSettings().then(settings => {
-      setUserPreference(settings.theme);
-      
-      // Set initial theme based on preference
-      if (settings.theme === 'auto') {
-        setColorScheme(getCurrentColorScheme());
-      } else {
-        setColorScheme(settings.theme === 'dark' ? 'dark' : 'light');
-      }
-    });
+
+  const applyThemePreference = React.useCallback((preference: ThemePreference, systemScheme = getCurrentColorScheme()) => {
+    setUserPreference(preference);
+    setColorScheme(preference === 'auto' ? systemScheme : preference);
   }, []);
   
   React.useEffect(() => {
-    // Only listen to system changes if user preference is 'auto'
+    getSettings().then(settings => {
+      applyThemePreference(settings.theme);
+    });
+
+    const unsubscribe = subscribeToSettingsChanges(settings => {
+      applyThemePreference(settings.theme);
+    });
+
+    return unsubscribe;
+  }, [applyThemePreference]);
+  
+  React.useEffect(() => {
     if (userPreference !== 'auto') {
       return;
     }
-    
+
     const subscription = Appearance.addChangeListener(({ colorScheme: newColorScheme }) => {
-      setColorScheme(newColorScheme);
+      applyThemePreference('auto', newColorScheme ?? 'light');
     });
-    
+
     return () => subscription?.remove();
-  }, [userPreference]);
-  
-  // Method to update theme preference
-  const updateThemePreference = React.useCallback((preference: ThemePreference) => {
-    setUserPreference(preference);
-    
-    if (preference === 'auto') {
-      setColorScheme(getCurrentColorScheme());
-    } else {
-      setColorScheme(preference === 'dark' ? 'dark' : 'light');
-    }
-  }, []);
-  
+  }, [applyThemePreference, userPreference]);
+
   return colorScheme;
+};
+
+export const useStatusBarTheme = (): StatusBarStyle => {
+  const colorScheme = useSystemTheme();
+
+  return colorScheme === 'dark' ? 'light' : 'dark';
 };

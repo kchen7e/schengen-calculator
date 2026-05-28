@@ -10,7 +10,7 @@ const createStyles = (theme: Colors) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 60,
+    paddingTop: 92,
     paddingBottom: 20,
     backgroundColor: theme.surface,
     borderBottomWidth: 1,

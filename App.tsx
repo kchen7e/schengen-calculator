@@ -1,6 +1,4 @@
 import React, { useState } from 'react';
-import { StatusBar } from 'expo-status-bar';
-
 // Import components
 import MainScreen from './src/components/MainScreen';
 import TripHistoryScreen from './src/components/TripHistoryScreen';
@@ -23,8 +21,6 @@ export default function App() {
 
   return (
     <>
-      <StatusBar style="auto" />
-      
       {currentScreen === 'main' && (
         <MainScreen 
           onViewTripHistory={handleViewTripHistory}
