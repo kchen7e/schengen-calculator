@@ -1,8 +1,8 @@
 export default {
   expo: {
-    name: "SchengenCalculator",
-    slug: "SchengenCalculator", 
-    version: "1.0.0",
+    name: "Schengen90",
+    slug: "Schengen90",
+    version: "1.1.0",
     orientation: "portrait",
     icon: "./assets/icon.png",
     userInterfaceStyle: "automatic",
@@ -52,9 +52,9 @@ export default {
       [
         "expo-location",
         {
-          locationAlwaysAndWhenInUsePermission: "Allow SchengenCalculator to use your location to automatically track Schengen area entries and exits.",
-          locationAlwaysPermission: "Allow SchengenCalculator to use your location to automatically track Schengen area entries and exits.",
-          locationWhenInUsePermission: "Allow SchengenCalculator to use your location to track Schengen area entries and exits.",
+          locationAlwaysAndWhenInUsePermission: "Allow Schengen90 to use your location to automatically track Schengen area entries and exits.",
+          locationAlwaysPermission: "Allow Schengen90 to use your location to automatically track Schengen area entries and exits.",
+          locationWhenInUsePermission: "Allow Schengen90 to use your location to track Schengen area entries and exits.",
           isIosBackgroundLocationEnabled: true,
           isAndroidBackgroundLocationEnabled: true
         }

@@ -132,7 +132,7 @@ export function getCountryName(country: string, strings: LanguageStrings): strin
 
 export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
   en: {
-    appName: 'Schengen Calculator',
+    appName: 'Schengen90',
 
     back: '← Back',
     cancel: 'Cancel',
@@ -247,7 +247,7 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
   },
 
   zh: {
-    appName: '申根计算器',
+    appName: 'Schengen90',
 
     back: '← 返回',
     cancel: '取消',
@@ -393,7 +393,7 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
   },
 
   hi: {
-    appName: 'शेंगेन कैलकुलेटर',
+    appName: 'Schengen90',
 
     back: '← वापस',
     cancel: 'रद्द करें',
@@ -539,7 +539,7 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
   },
 
   tr: {
-    appName: 'Schengen Hesaplayıcı',
+    appName: 'Schengen90',
 
     back: '← Geri',
     cancel: 'İptal',
@@ -685,7 +685,7 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
   },
 
   ar: {
-    appName: 'حاسبة شنغن',
+    appName: 'Schengen90',
 
     back: '← رجوع',
     cancel: 'إلغاء',
