@@ -10,6 +10,7 @@ import { getAppStyles, useThemedStyles, useStatusBarTheme, getTripHistoryStyles 
 import { useTranslation } from '../hooks/useLanguage';
 import { TripService } from '../services/TripService';
 import { formatCountryDisplay } from '../data/schengenData';
+import { getCountryName } from '../data/languageData';
 import { calculateInclusiveCalendarDays } from '../services/SchengenRuleCalculator';
 import SwipeableRow from './SwipeableRow';
 import TripDetailsModal from './TripDetailsModal';
@@ -124,6 +125,9 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
     setSelectedTripForModal(null);
   };
 
+  const displayCountry = (country: string, isSchengen?: boolean) =>
+    formatCountryDisplay(country, isSchengen, getCountryName(country, t));
+
   return (
     <View style={appStyles.container}>
       <StatusBar style={useStatusBarTheme()} />
@@ -200,7 +204,7 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
                   <View style={tripHistoryStyles.countriesContainer}>
                     <Text style={tripHistoryStyles.countriesTitle}>{t.countriesVisited}:</Text>
                     <Text style={tripHistoryStyles.countriesText}>
-                      {summary.countriesVisited.map(country => formatCountryDisplay(country)).join(', ')}
+                      {summary.countriesVisited.map(country => displayCountry(country)).join(', ')}
                     </Text>
                   </View>
 

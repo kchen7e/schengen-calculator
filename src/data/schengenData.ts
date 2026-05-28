@@ -177,11 +177,12 @@ export function getCountryFlag(country: string): string {
   return isSchengenCountry(country) ? SCHENGEN_COUNTRY_FLAGS[country] : '🌍';
 }
 
-export function formatCountryDisplay(country: string, isSchengen?: boolean): string {
+export function formatCountryDisplay(country: string, isSchengen?: boolean, displayName?: string): string {
   const inSchengen = isSchengen ?? isSchengenCountry(country);
   const label = inSchengen ? ` ${SCHENGEN_LABEL}` : '';
+  const name = displayName || country;
 
-  return `${getCountryFlag(country)} ${country}${label}`;
+  return `${getCountryFlag(country)} ${name}${label}`;
 }
 
 // Point-in-polygon algorithm using ray casting

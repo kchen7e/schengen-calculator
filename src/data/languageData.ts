@@ -121,6 +121,13 @@ export interface LanguageStrings {
   // Info Text
   appDescription: string;
   schengenRuleExplanation: string;
+
+  // Country Names
+  countryNames: Record<string, string>;
+}
+
+export function getCountryName(country: string, strings: LanguageStrings): string {
+  return strings.countryNames[country] || country;
 }
 
 export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
@@ -236,6 +243,7 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
 
     appDescription: 'This app automatically tracks your location to detect when you enter or exit the Schengen area.',
     schengenRuleExplanation: 'You can stay in the Schengen area for up to 90 days within any 180-day period.',
+    countryNames: {},
   },
 
   zh: {
@@ -350,6 +358,38 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
 
     appDescription: '此应用会自动追踪你的位置，以检测你何时进入或离开申根区。',
     schengenRuleExplanation: '在任意 180 天周期内，你最多可以在申根区停留 90 天。',
+    countryNames: {
+      'Austria': '奥地利',
+      'Belgium': '比利时',
+      'Bulgaria': '保加利亚',
+      'Croatia': '克罗地亚',
+      'CzechRepublic': '捷克共和国',
+      'Denmark': '丹麦',
+      'Estonia': '爱沙尼亚',
+      'Finland': '芬兰',
+      'France': '法国',
+      'Germany': '德国',
+      'Greece': '希腊',
+      'Hungary': '匈牙利',
+      'Iceland': '冰岛',
+      'Italy': '意大利',
+      'Latvia': '拉脱维亚',
+      'Liechtenstein': '列支敦士登',
+      'Lithuania': '立陶宛',
+      'Luxembourg': '卢森堡',
+      'Malta': '马耳他',
+      'Netherlands': '荷兰',
+      'Norway': '挪威',
+      'Poland': '波兰',
+      'Portugal': '葡萄牙',
+      'Romania': '罗马尼亚',
+      'Slovakia': '斯洛伐克',
+      'Slovenia': '斯洛文尼亚',
+      'Spain': '西班牙',
+      'Sweden': '瑞典',
+      'Switzerland': '瑞士',
+      'Outside Schengen': '申根区外',
+    },
   },
 
   hi: {
@@ -464,6 +504,38 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
 
     appDescription: 'यह ऐप शेंगेन क्षेत्र में आपके प्रवेश और निकास का पता लगाने के लिए आपकी लोकेशन अपने आप ट्रैक करता है।',
     schengenRuleExplanation: 'किसी भी 180-दिन की अवधि में आप शेंगेन क्षेत्र में अधिकतम 90 दिन रह सकते हैं।',
+    countryNames: {
+      'Austria': 'ऑस्ट्रिया',
+      'Belgium': 'बेल्जियम',
+      'Bulgaria': 'बुल्गारिया',
+      'Croatia': 'क्रोएशिया',
+      'CzechRepublic': 'चेक गणराज्य',
+      'Denmark': 'डेनमार्क',
+      'Estonia': 'एस्टोनिया',
+      'Finland': 'फिनलैंड',
+      'France': 'फ्रांस',
+      'Germany': 'जर्मनी',
+      'Greece': 'ग्रीस',
+      'Hungary': 'हंगरी',
+      'Iceland': 'आइसलैंड',
+      'Italy': 'इटली',
+      'Latvia': 'लातविया',
+      'Liechtenstein': 'लिचेंस्टीन',
+      'Lithuania': 'लिथुआनिया',
+      'Luxembourg': 'लक्जमबर्ग',
+      'Malta': 'माल्टा',
+      'Netherlands': 'नीदरलैंड',
+      'Norway': 'नॉर्वे',
+      'Poland': 'पोलैंड',
+      'Portugal': 'पुर्तगाल',
+      'Romania': 'रोमानिया',
+      'Slovakia': 'स्लोवाकिया',
+      'Slovenia': 'स्लोवेनिया',
+      'Spain': 'स्पेन',
+      'Sweden': 'स्वीडन',
+      'Switzerland': 'स्विट्जरलैंड',
+      'Outside Schengen': 'शेंगेन के बाहर',
+    },
   },
 
   tr: {
@@ -578,6 +650,38 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
 
     appDescription: 'Bu uygulama, Schengen bölgesine giriş ve çıkışlarınızı algılamak için konumunuzu otomatik olarak takip eder.',
     schengenRuleExplanation: 'Herhangi bir 180 günlük dönem içinde Schengen bölgesinde en fazla 90 gün kalabilirsiniz.',
+    countryNames: {
+      'Austria': 'Avusturya',
+      'Belgium': 'Belçika',
+      'Bulgaria': 'Bulgaristan',
+      'Croatia': 'Hırvatistan',
+      'CzechRepublic': 'Çek Cumhuriyeti',
+      'Denmark': 'Danimarka',
+      'Estonia': 'Estonya',
+      'Finland': 'Finlandiya',
+      'France': 'Fransa',
+      'Germany': 'Almanya',
+      'Greece': 'Yunanistan',
+      'Hungary': 'Macaristan',
+      'Iceland': 'İzlanda',
+      'Italy': 'İtalya',
+      'Latvia': 'Letonya',
+      'Liechtenstein': 'Lihtenştayn',
+      'Lithuania': 'Litvanya',
+      'Luxembourg': 'Lüksemburg',
+      'Malta': 'Malta',
+      'Netherlands': 'Hollanda',
+      'Norway': 'Norveç',
+      'Poland': 'Polonya',
+      'Portugal': 'Portekiz',
+      'Romania': 'Romanya',
+      'Slovakia': 'Slovakya',
+      'Slovenia': 'Slovenya',
+      'Spain': 'İspanya',
+      'Sweden': 'İsveç',
+      'Switzerland': 'İsviçre',
+      'Outside Schengen': 'Schengen Dışı',
+    },
   },
 
   ar: {
@@ -692,6 +796,38 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
 
     appDescription: 'يتتبع هذا التطبيق موقعك تلقائياً لاكتشاف دخولك إلى منطقة شنغن أو خروجك منها.',
     schengenRuleExplanation: 'يمكنك البقاء في منطقة شنغن لمدة تصل إلى 90 يوماً ضمن أي فترة قدرها 180 يوماً.',
+    countryNames: {
+      'Austria': 'النمسا',
+      'Belgium': 'بلجيكا',
+      'Bulgaria': 'بلغاريا',
+      'Croatia': 'كرواتيا',
+      'CzechRepublic': 'جمهورية التشيك',
+      'Denmark': 'الدنمارك',
+      'Estonia': 'إستونيا',
+      'Finland': 'فنلندا',
+      'France': 'فرنسا',
+      'Germany': 'ألمانيا',
+      'Greece': 'اليونان',
+      'Hungary': 'المجر',
+      'Iceland': 'آيسلندا',
+      'Italy': 'إيطاليا',
+      'Latvia': 'لاتفيا',
+      'Liechtenstein': 'ليختنشتاين',
+      'Lithuania': 'ليتوانيا',
+      'Luxembourg': 'لوكسمبورغ',
+      'Malta': 'مالطا',
+      'Netherlands': 'هولندا',
+      'Norway': 'النرويج',
+      'Poland': 'بولندا',
+      'Portugal': 'البرتغال',
+      'Romania': 'رومانيا',
+      'Slovakia': 'سلوفاكيا',
+      'Slovenia': 'سلوفينيا',
+      'Spain': 'إسبانيا',
+      'Sweden': 'السويد',
+      'Switzerland': 'سويسرا',
+      'Outside Schengen': 'خارج شنغن',
+    },
   },
 };
 

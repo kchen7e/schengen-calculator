@@ -9,6 +9,7 @@ import {
 import { getModalStyles, useThemedStyles } from '../styles';
 import { formatCountryDisplay } from '../data/schengenData';
 import { useTranslation } from '../hooks/useLanguage';
+import { getCountryName } from '../data/languageData';
 import { calculateInclusiveCalendarDays } from '../services/SchengenRuleCalculator';
 import type { TripDetailsModalProps } from '../types';
 
@@ -37,6 +38,9 @@ const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onCl
   const countriesVisited = allCountries.filter(country => country !== 'Outside Schengen');
   const isActive = trip.records.length > 0 && trip.records[trip.records.length - 1].exitDate === null;
 
+  const displayCountry = (country: string, isSchengen?: boolean) =>
+    formatCountryDisplay(country, isSchengen, getCountryName(country, t));
+
   return (
     <Modal
       animationType="slide"
@@ -60,7 +64,7 @@ const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onCl
               <View style={modalStyles.modalSection}>
                 <Text style={modalStyles.modalSectionTitle}>{t.countriesVisited}</Text>
                 <Text style={modalStyles.modalText}>
-                  {countriesVisited.map(country => formatCountryDisplay(country)).join(', ')}
+                  {countriesVisited.map(country => displayCountry(country)).join(', ')}
                 </Text>
               </View>
             )}
@@ -86,7 +90,7 @@ const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onCl
                       {/* Middle Box - Country */}
                       <View style={modalStyles.entryExitCenter}>
                         <Text style={modalStyles.entryExitCountry}>
-                          {formatCountryDisplay(record.country, record.isSchengen)}
+                          {displayCountry(record.country, record.isSchengen)}
                         </Text>
                         <Text style={modalStyles.entryExitTime}>
                           {calculateRecordDuration(record)} {t.days}
