@@ -124,7 +124,7 @@ export function defineBackgroundTask(): void {
       console.log('Background task executed');
       
       if (error) {
-        console.warn('Background location task error (expected in simulator):', error);
+        console.log('Background location task error (expected in simulator):', (error as unknown as Error).message);
         console.log('Background task error - trying to get fresh location...');
         try {
           const freshLocation = await Location.getCurrentPositionAsync({
@@ -133,7 +133,7 @@ export function defineBackgroundTask(): void {
           console.log('Got fresh location:', freshLocation.coords);
           await processLocation(freshLocation);
         } catch (freshError) {
-          console.warn('Failed to get fresh location (simulator limitation):', freshError);
+          console.log('Failed to get fresh location (simulator limitation):', (freshError as unknown as Error).message);
         }
         return;
       }
@@ -156,7 +156,7 @@ export function defineBackgroundTask(): void {
           console.log('Got current location:', currentLocation.coords);
           await processLocation(currentLocation);
         } catch (getCurrentError) {
-          console.warn('Failed to get current location in background task (simulator issue):', getCurrentError);
+          console.log('Failed to get current location in background task (simulator issue):', (getCurrentError as unknown as Error).message);
         }
       }
     });

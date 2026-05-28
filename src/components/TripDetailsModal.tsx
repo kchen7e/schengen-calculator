@@ -19,17 +19,6 @@ const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onCl
   
   if (!trip) return null;
 
-  const formatDateTime = (timestamp: number): string => {
-    return new Date(timestamp).toLocaleString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
-    });
-  };
-
   const formatCompactDateTime = (timestamp: number): string => {
     const date = new Date(timestamp);
     const day = date.getDate().toString().padStart(2, '0');
@@ -39,47 +28,14 @@ const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onCl
     return `${day}${month} ${hours}:${minutes}`;
   };
 
-  const formatDate = (timestamp: number): string => {
-    return new Date(timestamp).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short', 
-      day: 'numeric',
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
-    });
-  };
-
-  const calculateTripDuration = (): number => {
-    if (trip.schengenEntryDate && trip.schengenExitDate) {
-      return calculateInclusiveCalendarDays(trip.schengenEntryDate, trip.schengenExitDate);
-    } else if (trip.schengenEntryDate) {
-      return calculateInclusiveCalendarDays(trip.schengenEntryDate, Date.now());
-    }
-    return 0;
-  };
-
-  const calculateTripSummary = () => {
-    const allCountries = [...new Set(trip.records.map(record => record.country))];
-    const countriesVisited = allCountries.filter(country => country !== 'Outside Schengen');
-    const schengenEntries = trip.schengenEntryDate ? 1 : 0;
-    const schengenExits = trip.schengenExitDate ? 1 : 0;
-    const isActive = trip.records.length > 0 && trip.records[trip.records.length - 1].exitDate === null;
-    const totalDays = calculateTripDuration();
-
-    return {
-      totalDays,
-      countriesVisited,
-      schengenEntries,
-      schengenExits,
-      isActive
-    };
-  };
-
   const calculateRecordDuration = (record: any): number => {
     const exitTime = record.exitDate || Date.now();
     return calculateInclusiveCalendarDays(record.entryDate, exitTime);
   };
 
-  const summary = calculateTripSummary();
+  const allCountries = [...new Set(trip.records.map(record => record.country))];
+  const countriesVisited = allCountries.filter(country => country !== 'Outside Schengen');
+  const isActive = trip.records.length > 0 && trip.records[trip.records.length - 1].exitDate === null;
 
   return (
     <Modal
@@ -92,7 +48,7 @@ const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onCl
         <View style={modalStyles.modalContent}>
           <View style={modalStyles.modalHeader}>
             <Text style={modalStyles.modalTitle}>
-              {t.tripDetails} {summary.isActive ? '🟢' : ''}
+              {t.tripDetails} {isActive ? '🟢' : ''}
             </Text>
             <TouchableOpacity style={modalStyles.modalCloseButton} onPress={onClose}>
               <Text style={modalStyles.modalCloseText}>×</Text>
@@ -100,46 +56,15 @@ const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onCl
           </View>
           
           <ScrollView style={modalStyles.modalScrollView}>
-            <View style={modalStyles.modalSection}>
-              <Text style={modalStyles.modalSectionTitle}>{t.tripOverview}</Text>
-              <Text style={modalStyles.modalText}>
-                {t.duration}: {summary.totalDays} {t.days}
-              </Text>
-              {trip.schengenEntryDate && (
-                <Text style={modalStyles.modalText}>
-                  {t.startDate}: {formatDate(trip.schengenEntryDate)}
-                </Text>
-              )}
-              {trip.schengenExitDate && (
-                <Text style={modalStyles.modalText}>
-                  {t.endDate}: {formatDate(trip.schengenExitDate)}
-                </Text>
-              )}
-              {summary.isActive && (
-                <Text style={modalStyles.modalText}>
-                  {t.statusActiveOngoing}
-                </Text>
-              )}
-              <Text style={modalStyles.modalText}>
-                {t.totalEntries}: {summary.schengenEntries}
-              </Text>
-              <Text style={modalStyles.modalText}>
-                {t.totalExits}: {summary.schengenExits}
-              </Text>
-              <Text style={modalStyles.modalText}>
-                {t.countriesVisited}: {summary.countriesVisited.length}
-              </Text>
-            </View>
-            
-            {summary.countriesVisited.length > 0 && (
+            {countriesVisited.length > 0 && (
               <View style={modalStyles.modalSection}>
                 <Text style={modalStyles.modalSectionTitle}>{t.countriesVisited}</Text>
                 <Text style={modalStyles.modalText}>
-                  {summary.countriesVisited.map(country => formatCountryDisplay(country)).join(', ')}
+                  {countriesVisited.map(country => formatCountryDisplay(country)).join(', ')}
                 </Text>
               </View>
             )}
-            
+
             <View style={modalStyles.modalSection}>
               <Text style={modalStyles.modalSectionTitle}>{t.countryRecords}</Text>
               {trip.records.length === 0 ? (
