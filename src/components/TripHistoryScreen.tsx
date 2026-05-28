@@ -69,7 +69,7 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
     const countriesVisited = allCountries.filter(country => country !== 'Outside Schengen');
     const schengenEntries = trip.schengenEntryDate ? 1 : 0;
     const schengenExits = trip.schengenExitDate ? 1 : 0;
-    const isActive = !!trip.schengenEntryDate && !trip.schengenExitDate;
+    const isActive = !trip.schengenExitDate;
 
     return {
       totalDays,

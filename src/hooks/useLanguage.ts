@@ -69,13 +69,13 @@ export function useCurrentLanguage(): LanguagePreference {
  */
 export function useTranslation(): {
   strings: LanguageStrings;
-  t: (key: keyof LanguageStrings) => string;
+  t: (key: Exclude<keyof LanguageStrings, 'countryNames'>) => string;
   language: LanguagePreference;
 } {
   const strings = useLanguageStrings();
   const language = useCurrentLanguage();
 
-  const t = (key: keyof LanguageStrings): string => {
+  const t = (key: Exclude<keyof LanguageStrings, 'countryNames'>): string => {
     return strings[key] || getLanguageStrings('en')[key] || key;
   };
 

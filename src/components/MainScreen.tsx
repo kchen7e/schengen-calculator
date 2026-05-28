@@ -47,8 +47,12 @@ const MainScreen: React.FC<MainScreenProps> = ({ onViewTripHistory, onViewSettin
   };
 
   useEffect(() => {
-    // Restore background monitoring only if the user previously started tracking.
-    const initializeApp = async () => {
+    // Populate screen immediately, then refresh every 5 seconds
+    loadTripStatus();
+    const interval = setInterval(loadTripStatus, 5000);
+
+    // Restore background monitoring in the background (don't block UI)
+    const initMonitoring = async () => {
       try {
         const trackingActive = await isTrackingActive();
         if (trackingActive) {
@@ -58,14 +62,9 @@ const MainScreen: React.FC<MainScreenProps> = ({ onViewTripHistory, onViewSettin
       } catch (error) {
         console.warn('Failed to restore location monitoring on app launch:', error);
       }
-      
-      await loadTripStatus();
     };
-    
-    initializeApp();
-    
-    // Refresh status every 5 seconds to show real-time location updates
-    const interval = setInterval(loadTripStatus, 5000);
+    initMonitoring();
+
     return () => clearInterval(interval);
   }, []);
 

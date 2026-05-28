@@ -38,19 +38,7 @@ export class TripService {
    * Check if a trip is still active (has Schengen entry within 180 days)
    */
   static isActiveTrip(trip: Trip): boolean {
-    // Newly created trip with no Schengen entry yet (ready for first location)
-    if (!trip.schengenEntryDate && trip.records.length === 0) {
-      return true;
-    }
-
-    // ACTIVE = Has Schengen entry within past 180 days AND has not exited
-    if (trip.schengenEntryDate && !trip.schengenExitDate) {
-      const now = Date.now();
-      const daysSinceEntry = (now - trip.schengenEntryDate) / (1000 * 60 * 60 * 24);
-      return daysSinceEntry <= 180;
-    }
-
-    return false;
+    return !trip.schengenExitDate;
   }
 
   /**

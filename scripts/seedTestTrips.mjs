@@ -15,7 +15,9 @@ function daysAgo(n) {
 // Read current manifest
 const manifest = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
 
-// Build test trips
+// Build test trips. Each trip has a schengenEntryDate (border entry) and
+// optional schengenExitDate (border exit). Country records within a trip
+// track movement inside Schengen.
 const testTrips = [
   {
     id: `${daysAgo(30)}`,

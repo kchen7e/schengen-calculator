@@ -835,7 +835,7 @@ export function getLanguageStrings(language: LanguagePreference): LanguageString
   return LANGUAGE_DATA[language] || LANGUAGE_DATA.en;
 }
 
-export function t(key: keyof LanguageStrings, language: LanguagePreference): string {
+export function t(key: Exclude<keyof LanguageStrings, 'countryNames'>, language: LanguagePreference): string {
   const strings = getLanguageStrings(language);
   return strings[key] || LANGUAGE_DATA.en[key] || key;
 }

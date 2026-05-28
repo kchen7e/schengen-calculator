@@ -31,7 +31,7 @@ class LanguageService {
   }
 
   // Get a specific translated string
-  getString(key: keyof LanguageStrings): string {
+  getString(key: Exclude<keyof LanguageStrings, 'countryNames'>): string {
     return t(key, this.currentLanguage);
   }
 
