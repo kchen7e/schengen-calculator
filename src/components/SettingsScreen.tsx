@@ -108,12 +108,6 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
       <ScrollView contentContainerStyle={appStyles.settingsScrollContainer}>
         <View style={appStyles.settingsContent}>
           <View style={appStyles.settingsHeader}>
-            <TouchableOpacity 
-              style={appStyles.settingsBackButton}
-              onPress={onBack}
-            >
-              <Text style={appStyles.buttonText}>{t.back}</Text>
-            </TouchableOpacity>
             <Text style={appStyles.title}>{t.settings}</Text>
           </View>
 
@@ -166,6 +160,10 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({ onBack }) => {
 
         </View>
       </ScrollView>
+
+      <TouchableOpacity style={[appStyles.floatingBackButton, { top: 120 }]} onPress={onBack}>
+        <Text style={appStyles.floatingBackText}>←</Text>
+      </TouchableOpacity>
 
       <Modal
         animationType="fade"

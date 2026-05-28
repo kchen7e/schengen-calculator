@@ -13,7 +13,7 @@ const createStyles = (theme: Colors) => StyleSheet.create({
   },
   settingsScrollContainer: {
     padding: 20,
-    paddingTop: 92,
+    paddingTop: 120,
     paddingBottom: 40,
     alignItems: 'center',
   },
@@ -286,7 +286,7 @@ const createStyles = (theme: Colors) => StyleSheet.create({
   },
   floatingBackButton: {
     position: 'absolute',
-    top: 56,
+    top: 92,
     left: 16,
     width: 36,
     height: 36,
