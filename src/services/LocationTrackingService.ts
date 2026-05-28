@@ -292,7 +292,7 @@ export async function stopTracking(): Promise<void> {
       await Location.stopLocationUpdatesAsync(BACKGROUND_LOCATION_TASK);
       console.log('Background location tracking stopped');
     } catch (stopError) {
-      console.log('Background location was not running or failed to stop:', stopError.message);
+      console.log('Background location was not running or failed to stop:', (stopError as Error).message);
     }
     
     // Close any active records and set schengenExitDate if needed
