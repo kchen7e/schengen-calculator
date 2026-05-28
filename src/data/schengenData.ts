@@ -13,6 +13,14 @@ export const SCHENGEN_COUNTRIES: SchengenCountries = {
     [5.6740, 49.4426], [4.9734, 49.4707], [4.2203, 49.9015], [3.3141, 50.7804],
     [2.6136, 51.1485], [2.5465, 51.0955]
   ],
+  Bulgaria: [
+    [22.3500, 41.2300], [28.6100, 41.2300], [28.6100, 44.2200], [22.3500, 44.2200],
+    [22.3500, 41.2300]
+  ],
+  Croatia: [
+    [13.4000, 42.3900], [19.4500, 42.3900], [19.4500, 46.5600], [13.4000, 46.5600],
+    [13.4000, 42.3900]
+  ],
   CzechRepublic: [
     [12.0964, 51.0557], [18.8592, 49.4961], [18.8853, 48.8796], [17.1608, 48.0104],
     [16.9696, 48.5229], [15.0167, 49.0378], [13.8353, 48.7737], [12.5418, 49.5447],
@@ -99,6 +107,10 @@ export const SCHENGEN_COUNTRIES: SchengenCountries = {
     [-9.5015, 36.9618], [-6.1891, 42.1543], [-7.0337, 41.8798], [-7.8783, 41.6053],
     [-8.7229, 41.3308], [-9.0337, 40.0563], [-9.3445, 38.7818], [-9.5015, 36.9618]
   ],
+  Romania: [
+    [20.2600, 43.6200], [29.7000, 43.6200], [29.7000, 48.2700], [20.2600, 48.2700],
+    [20.2600, 43.6200]
+  ],
   Slovakia: [
     [16.8799, 47.7584], [22.5581, 49.6138], [21.8780, 49.4458], [20.1978, 49.2778],
     [18.5176, 49.1098], [16.8374, 48.9418], [16.8799, 47.7584]
@@ -118,10 +130,59 @@ export const SCHENGEN_COUNTRIES: SchengenCountries = {
     [16.1952, 66.5267], [12.7298, 65.6267], [11.1115, 58.3617], [11.1115, 55.3617]
   ],
   Switzerland: [
-    [5.9559, 45.8180], [10.4923, 47.8085], [10.4442, 47.8085], [9.9961, 47.4085],
-    [8.5480, 47.0085], [7.0999, 46.6085], [5.9559, 46.2085], [5.9559, 45.8180]
+    [5.9559, 45.8180], [10.4923, 45.8180], [10.4923, 47.8085], [5.9559, 47.8085],
+    [5.9559, 45.8180]
   ]
 };
+
+const SCHENGEN_COUNTRY_FLAGS: Record<keyof SchengenCountries, string> = {
+  Austria: '🇦🇹',
+  Belgium: '🇧🇪',
+  Bulgaria: '🇧🇬',
+  Croatia: '🇭🇷',
+  CzechRepublic: '🇨🇿',
+  Denmark: '🇩🇰',
+  Estonia: '🇪🇪',
+  Finland: '🇫🇮',
+  France: '🇫🇷',
+  Germany: '🇩🇪',
+  Greece: '🇬🇷',
+  Hungary: '🇭🇺',
+  Iceland: '🇮🇸',
+  Italy: '🇮🇹',
+  Latvia: '🇱🇻',
+  Liechtenstein: '🇱🇮',
+  Lithuania: '🇱🇹',
+  Luxembourg: '🇱🇺',
+  Malta: '🇲🇹',
+  Netherlands: '🇳🇱',
+  Norway: '🇳🇴',
+  Poland: '🇵🇱',
+  Portugal: '🇵🇹',
+  Romania: '🇷🇴',
+  Slovakia: '🇸🇰',
+  Slovenia: '🇸🇮',
+  Spain: '🇪🇸',
+  Sweden: '🇸🇪',
+  Switzerland: '🇨🇭'
+};
+
+const SCHENGEN_LABEL = 'SCH';
+
+function isSchengenCountry(country: string): country is keyof SchengenCountries {
+  return country in SCHENGEN_COUNTRIES;
+}
+
+export function getCountryFlag(country: string): string {
+  return isSchengenCountry(country) ? SCHENGEN_COUNTRY_FLAGS[country] : '🌍';
+}
+
+export function formatCountryDisplay(country: string, isSchengen?: boolean): string {
+  const inSchengen = isSchengen ?? isSchengenCountry(country);
+  const label = inSchengen ? ` ${SCHENGEN_LABEL}` : '';
+
+  return `${getCountryFlag(country)} ${country}${label}`;
+}
 
 // Point-in-polygon algorithm using ray casting
 function isPointInPolygon(point: [number, number], polygon: Polygon): boolean {

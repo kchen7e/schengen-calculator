@@ -70,6 +70,8 @@ export interface PermissionStatus {
 export type SchengenCountryCode = 
   | 'Austria'
   | 'Belgium'
+  | 'Bulgaria'
+  | 'Croatia'
   | 'CzechRepublic'
   | 'Denmark'
   | 'Estonia'
@@ -89,6 +91,7 @@ export type SchengenCountryCode =
   | 'Norway'
   | 'Poland'
   | 'Portugal'
+  | 'Romania'
   | 'Slovakia'
   | 'Slovenia'
   | 'Spain'
