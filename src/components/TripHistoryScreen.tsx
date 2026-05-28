@@ -6,9 +6,11 @@ import {
   ScrollView
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { getAppStyles, useThemedStyles, useSystemTheme, getTripHistoryStyles } from '../styles';
+import { getAppStyles, useThemedStyles, useStatusBarTheme, getTripHistoryStyles } from '../styles';
 import { useTranslation } from '../hooks/useLanguage';
 import { TripService } from '../services/TripService';
+import { formatCountryDisplay } from '../data/schengenData';
+import { calculateInclusiveCalendarDays } from '../services/SchengenRuleCalculator';
 import SwipeableRow from './SwipeableRow';
 import TripDetailsModal from './TripDetailsModal';
 import type { TripHistoryScreenProps, Trip } from '../types';
@@ -68,9 +70,9 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
 
   const calculateTripSummary = (trip: Trip) => {
     const totalDays = trip.schengenEntryDate && trip.schengenExitDate 
-      ? Math.ceil((trip.schengenExitDate - trip.schengenEntryDate) / (1000 * 60 * 60 * 24))
+      ? calculateInclusiveCalendarDays(trip.schengenEntryDate, trip.schengenExitDate)
       : trip.schengenEntryDate 
-        ? Math.ceil((Date.now() - trip.schengenEntryDate) / (1000 * 60 * 60 * 24))
+        ? calculateInclusiveCalendarDays(trip.schengenEntryDate, Date.now())
         : 0;
 
     const allCountries = [...new Set(trip.records.map(record => record.country))];
@@ -124,8 +126,8 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
 
   return (
     <View style={appStyles.container}>
-      <StatusBar style={useSystemTheme()} />
-      <ScrollView style={appStyles.scrollContainer}>
+      <StatusBar style={useStatusBarTheme()} />
+      <ScrollView contentContainerStyle={appStyles.scrollContainer}>
         <TouchableOpacity style={appStyles.historyButton} onPress={onBack}>
           <Text style={appStyles.buttonText}>{t.back}</Text>
         </TouchableOpacity>
@@ -133,7 +135,7 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
         
         {trips.length === 0 ? (
           <View style={appStyles.infoContainer}>
-            <Text style={appStyles.infoText}>No trips yet</Text>
+            <Text style={appStyles.infoText}>{t.noTripsYet}</Text>
           </View>
         ) : (
           trips.map((trip, index) => {
@@ -154,12 +156,12 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
                   {/* Trip Header */}
                   <View style={tripHistoryStyles.tripHeader}>
                     <Text style={tripHistoryStyles.tripTitle}>
-                      {summary.isActive ? '🟢 ' : ''}Trip {index + 1}
-                      {summary.isActive ? ' (Active)' : ''}
+                      {summary.isActive ? '🟢 ' : ''}{t.trip} {index + 1}
+                      {summary.isActive ? ` (${t.active})` : ''}
                     </Text>
                     <View style={tripHistoryStyles.tripHeaderRight}>
                       <Text style={tripHistoryStyles.tripDuration}>
-                        {summary.totalDays} {summary.totalDays === 1 ? 'day' : 'days'}
+                        {summary.totalDays} {t.days}
                       </Text>
                     </View>
                   </View>
@@ -168,11 +170,11 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
                   {trip.schengenEntryDate && (
                     <View style={tripHistoryStyles.tripDates}>
                       <Text style={tripHistoryStyles.tripDate}>
-                        Started: {formatDate(trip.schengenEntryDate)}
+                        {t.started}: {formatDate(trip.schengenEntryDate)}
                       </Text>
                       {trip.schengenExitDate && (
                         <Text style={tripHistoryStyles.tripDate}>
-                          Ended: {formatDate(trip.schengenExitDate)}
+                          {t.ended}: {formatDate(trip.schengenExitDate)}
                         </Text>
                       )}
                     </View>
@@ -182,23 +184,23 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
                   <View style={tripHistoryStyles.tripStats}>
                     <View style={tripHistoryStyles.tripStat}>
                       <Text style={tripHistoryStyles.tripStatNumber}>{summary.countriesVisited.length}</Text>
-                      <Text style={tripHistoryStyles.tripStatLabel}>Countries</Text>
+                      <Text style={tripHistoryStyles.tripStatLabel}>{t.countries}</Text>
                     </View>
                     <View style={tripHistoryStyles.tripStat}>
                       <Text style={tripHistoryStyles.tripStatNumber}>{summary.schengenEntries}</Text>
-                      <Text style={tripHistoryStyles.tripStatLabel}>Entries</Text>
+                      <Text style={tripHistoryStyles.tripStatLabel}>{t.entries}</Text>
                     </View>
                     <View style={tripHistoryStyles.tripStat}>
                       <Text style={tripHistoryStyles.tripStatNumber}>{summary.schengenExits}</Text>
-                      <Text style={tripHistoryStyles.tripStatLabel}>Exits</Text>
+                      <Text style={tripHistoryStyles.tripStatLabel}>{t.exits}</Text>
                     </View>
                   </View>
 
                   {/* Countries List */}
                   <View style={tripHistoryStyles.countriesContainer}>
-                    <Text style={tripHistoryStyles.countriesTitle}>Countries Visited:</Text>
+                    <Text style={tripHistoryStyles.countriesTitle}>{t.countriesVisited}:</Text>
                     <Text style={tripHistoryStyles.countriesText}>
-                      {summary.countriesVisited.join(', ')}
+                      {summary.countriesVisited.map(country => formatCountryDisplay(country)).join(', ')}
                     </Text>
                   </View>
 
@@ -216,15 +218,14 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
                       onPress={() => handleViewTripDetails(trip)}
                     >
                       <Text style={{ color: 'white', fontSize: 12, fontWeight: '600' }}>
-                        View Full Details
+                        {t.viewFullDetails}
                       </Text>
                     </TouchableOpacity>
                     <Text style={tripHistoryStyles.tripCardTapHint}>
-                      Swipe left to delete
+                      {t.swipeLeftToDelete}
                     </Text>
                   </View>
                 </View>
-
               </SwipeableRow>
             );
           })

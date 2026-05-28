@@ -1,10 +1,9 @@
 import { LanguagePreference } from '../services/SettingsService';
 
-// Language data structure for internationalization
 export interface LanguageStrings {
   // App Info
   appName: string;
-  
+
   // Common UI Elements
   back: string;
   cancel: string;
@@ -16,7 +15,7 @@ export interface LanguageStrings {
   success: string;
   loading: string;
   unknown: string;
-  
+
   // Main Screen
   schengenCalculator: string;
   status: string;
@@ -25,6 +24,18 @@ export interface LanguageStrings {
   daysUntilPeriodEnds: string;
   daysUsed: string;
   daysLeft: string;
+  daysUsedInSchengen: string;
+  daysRemaining: string;
+  currentLocation: string;
+  schengenEntries180Days: string;
+  schengenExits180Days: string;
+  tripStartDate: string;
+  tracking: string;
+  notTracking: string;
+  notAvailable: string;
+  activeSchengenTripInfo: string;
+  schengenRuleInfo: string;
+  monitoringSchengenBorderCrossings: string;
   entries: string;
   exits: string;
   startTracking: string;
@@ -33,7 +44,7 @@ export interface LanguageStrings {
   entryExitHistory: string;
   entry: string;
   exit: string;
-  
+
   // Trip History Screen
   tripHistory: string;
   noTripHistoryYet: string;
@@ -46,7 +57,13 @@ export interface LanguageStrings {
   countriesVisited: string;
   tapForDetails: string;
   swipeLeftToDelete: string;
-  
+  noTripsYet: string;
+  active: string;
+  started: string;
+  ended: string;
+  countries: string;
+  viewFullDetails: string;
+
   // Trip Details Modal
   tripDetails: string;
   tripOverview: string;
@@ -57,7 +74,12 @@ export interface LanguageStrings {
   entryExitLog: string;
   noEntryExitData: string;
   stillInCountry: string;
-  
+  statusActiveOngoing: string;
+  totalExits: string;
+  countryRecords: string;
+  noCountryRecordsYet: string;
+  current: string;
+
   // Settings Screen
   theme: string;
   language: string;
@@ -67,9 +89,8 @@ export interface LanguageStrings {
   followSystemTheme: string;
   alwaysUseLightTheme: string;
   alwaysUseDarkTheme: string;
-  settingsAutomaticallySaved: string;
   loadingSettings: string;
-  
+
   // Alert Messages
   permissionRequired: string;
   locationPermissionRequired: string;
@@ -92,23 +113,20 @@ export interface LanguageStrings {
   failedToLoadSettings: string;
   failedToSaveThemePreference: string;
   failedToSaveLanguagePreference: string;
-  
+
   // Development/Debug
   migrateTripsHistory: string;
   clearTrackingData: string;
-  
+
   // Info Text
   appDescription: string;
   schengenRuleExplanation: string;
 }
 
-// Language data for each supported language
 export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
   en: {
-    // App Info
     appName: 'Schengen Calculator',
-    
-    // Common UI Elements
+
     back: '← Back',
     cancel: 'Cancel',
     confirm: 'Confirm',
@@ -119,8 +137,7 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
     success: 'Success',
     loading: 'Loading',
     unknown: 'Unknown',
-    
-    // Main Screen
+
     schengenCalculator: 'Schengen Calculator',
     status: 'Status',
     activeTracking: 'Active Tracking',
@@ -128,6 +145,18 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
     daysUntilPeriodEnds: 'Days until 180-day period ends',
     daysUsed: 'Days Used',
     daysLeft: 'Days Left',
+    daysUsedInSchengen: 'Days Used in Schengen',
+    daysRemaining: 'Days Remaining',
+    currentLocation: 'Current Location',
+    schengenEntries180Days: 'Schengen Entries (180 days)',
+    schengenExits180Days: 'Schengen Exits (180 days)',
+    tripStartDate: 'Trip Start Date',
+    tracking: 'Tracking...',
+    notTracking: 'Not tracking',
+    notAvailable: 'N/A',
+    activeSchengenTripInfo: 'Currently in an active Schengen trip. Days are calculated from all entries in the last 180 days.',
+    schengenRuleInfo: 'Track your Schengen area visits and calculate remaining days within the 90/180 day rule.',
+    monitoringSchengenBorderCrossings: 'Monitoring Schengen border crossings',
     entries: 'Entries',
     exits: 'Exits',
     startTracking: 'Start Tracking',
@@ -136,8 +165,7 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
     entryExitHistory: 'Entry/Exit History',
     entry: 'Entry',
     exit: 'Exit',
-    
-    // Trip History Screen
+
     tripHistory: 'Trip History',
     noTripHistoryYet: 'No trip history yet',
     completeTripToSeeHistory: 'Complete a tracking session to see your trips here',
@@ -149,8 +177,13 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
     countriesVisited: 'Countries Visited',
     tapForDetails: 'Tap for details',
     swipeLeftToDelete: 'Swipe left to reveal delete button',
-    
-    // Trip Details Modal
+    noTripsYet: 'No trips yet',
+    active: 'Active',
+    started: 'Started',
+    ended: 'Ended',
+    countries: 'Countries',
+    viewFullDetails: 'View Full Details',
+
     tripDetails: 'Trip Details',
     tripOverview: 'Trip Overview',
     duration: 'Duration',
@@ -160,8 +193,12 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
     entryExitLog: 'Entry/Exit Log',
     noEntryExitData: 'No entry/exit data available',
     stillInCountry: 'Still in country',
-    
-    // Settings Screen
+    statusActiveOngoing: 'Status: 🟢 Active (Ongoing)',
+    totalExits: 'Total Exits',
+    countryRecords: 'Country Records',
+    noCountryRecordsYet: 'No country records yet',
+    current: 'Current',
+
     theme: 'Theme',
     language: 'Language',
     auto: 'Auto',
@@ -170,10 +207,8 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
     followSystemTheme: 'Follow system theme',
     alwaysUseLightTheme: 'Always use light theme',
     alwaysUseDarkTheme: 'Always use dark theme',
-    settingsAutomaticallySaved: 'Settings are automatically saved. Theme changes will take effect immediately when supported by your device.',
     loadingSettings: 'Loading Settings...',
-    
-    // Alert Messages
+
     permissionRequired: 'Permission Required',
     locationPermissionRequired: 'Location permission is required to track your trips.',
     trackingStarted: 'Tracking Started',
@@ -195,431 +230,478 @@ export const LANGUAGE_DATA: Record<LanguagePreference, LanguageStrings> = {
     failedToLoadSettings: 'Failed to load settings',
     failedToSaveThemePreference: 'Failed to save theme preference',
     failedToSaveLanguagePreference: 'Failed to save language preference',
-    
-    // Development/Debug
+
     migrateTripsHistory: 'Migrate Trip History (Dev)',
     clearTrackingData: 'Clear Tracking Data (Dev)',
-    
-    // Info Text
+
     appDescription: 'This app automatically tracks your location to detect when you enter or exit the Schengen area.',
     schengenRuleExplanation: 'You can stay in the Schengen area for up to 90 days within any 180-day period.',
   },
-  
-  es: {
-    // App Info
-    appName: 'Calculadora Schengen',
-    
-    // Common UI Elements
-    back: '← Atrás',
-    cancel: 'Cancelar',
-    confirm: 'Confirmar',
-    delete: 'Eliminar',
-    save: 'Guardar',
-    settings: 'Configuración',
-    error: 'Error',
-    success: 'Éxito',
-    loading: 'Cargando',
-    unknown: 'Desconocido',
-    
-    // Main Screen
-    schengenCalculator: 'Calculadora Schengen',
-    status: 'Estado',
-    activeTracking: 'Seguimiento Activo',
-    inactive: 'Inactivo',
-    daysUntilPeriodEnds: 'Días hasta que termine el período de 180 días',
-    daysUsed: 'Días Utilizados',
-    daysLeft: 'Días Restantes',
-    entries: 'Entradas',
-    exits: 'Salidas',
-    startTracking: 'Iniciar Seguimiento',
-    stopTracking: 'Detener Seguimiento',
-    viewTripHistory: 'Ver Historial de Viajes',
-    entryExitHistory: 'Historial de Entradas/Salidas',
-    entry: 'Entrada',
-    exit: 'Salida',
-    
-    // Trip History Screen
-    tripHistory: 'Historial de Viajes',
-    noTripHistoryYet: 'Aún no hay historial de viajes',
-    completeTripToSeeHistory: 'Completa una sesión de seguimiento para ver tus viajes aquí',
-    trip: 'Viaje',
-    days: 'días',
-    from: 'Desde',
-    to: 'Hasta',
-    schengenDays: 'Días Schengen',
-    countriesVisited: 'Países Visitados',
-    tapForDetails: 'Toca para detalles',
-    swipeLeftToDelete: 'Desliza a la izquierda para mostrar el botón de eliminar',
-    
-    // Trip Details Modal
-    tripDetails: 'Detalles del Viaje',
-    tripOverview: 'Resumen del Viaje',
-    duration: 'Duración',
-    startDate: 'Fecha de Inicio',
-    endDate: 'Fecha de Fin',
-    totalEntries: 'Total de Entradas',
-    entryExitLog: 'Registro de Entradas/Salidas',
-    noEntryExitData: 'No hay datos de entrada/salida disponibles',
-    stillInCountry: 'Aún en el país',
-    
-    // Settings Screen
+
+  zh: {
+    appName: '申根计算器',
+
+    back: '← 返回',
+    cancel: '取消',
+    confirm: '确认',
+    delete: '删除',
+    save: '保存',
+    settings: '设置',
+    error: '错误',
+    success: '成功',
+    loading: '加载中',
+    unknown: '未知',
+
+    schengenCalculator: '申根计算器',
+    status: '状态',
+    activeTracking: '正在追踪',
+    inactive: '未启用',
+    daysUntilPeriodEnds: '距离 180 天周期结束的天数',
+    daysUsed: '已用天数',
+    daysLeft: '剩余天数',
+    daysUsedInSchengen: '申根已用天数',
+    daysRemaining: '剩余天数',
+    currentLocation: '当前位置',
+    schengenEntries180Days: '申根入境次数（180 天）',
+    schengenExits180Days: '申根出境次数（180 天）',
+    tripStartDate: '旅行开始日期',
+    tracking: '正在追踪...',
+    notTracking: '未追踪',
+    notAvailable: '无',
+    activeSchengenTripInfo: '当前正在进行申根旅行。天数会根据过去 180 天内的所有入境记录计算。',
+    schengenRuleInfo: '追踪你的申根区访问，并计算 90/180 天规则下的剩余天数。',
+    monitoringSchengenBorderCrossings: '正在监测申根边境通行',
+    entries: '入境次数',
+    exits: '出境次数',
+    startTracking: '开始追踪',
+    stopTracking: '停止追踪',
+    viewTripHistory: '查看旅行记录',
+    entryExitHistory: '入境/出境记录',
+    entry: '入境',
+    exit: '出境',
+
+    tripHistory: '旅行记录',
+    noTripHistoryYet: '暂无旅行记录',
+    completeTripToSeeHistory: '完成一次追踪后，旅行记录会显示在这里',
+    trip: '旅行',
+    days: '天',
+    from: '从',
+    to: '到',
+    schengenDays: '申根天数',
+    countriesVisited: '到访国家',
+    tapForDetails: '点按查看详情',
+    swipeLeftToDelete: '向左滑动显示删除按钮',
+    noTripsYet: '暂无旅行',
+    active: '进行中',
+    started: '开始',
+    ended: '结束',
+    countries: '国家',
+    viewFullDetails: '查看完整详情',
+
+    tripDetails: '旅行详情',
+    tripOverview: '旅行概览',
+    duration: '时长',
+    startDate: '开始日期',
+    endDate: '结束日期',
+    totalEntries: '入境总次数',
+    entryExitLog: '入境/出境日志',
+    noEntryExitData: '暂无入境/出境数据',
+    stillInCountry: '仍在该国家',
+    statusActiveOngoing: '状态：🟢 进行中',
+    totalExits: '出境总次数',
+    countryRecords: '国家记录',
+    noCountryRecordsYet: '暂无国家记录',
+    current: '当前',
+
+    theme: '主题',
+    language: '语言',
+    auto: '自动',
+    light: '浅色',
+    dark: '深色',
+    followSystemTheme: '跟随系统主题',
+    alwaysUseLightTheme: '始终使用浅色主题',
+    alwaysUseDarkTheme: '始终使用深色主题',
+    loadingSettings: '正在加载设置...',
+
+    permissionRequired: '需要权限',
+    locationPermissionRequired: '需要位置权限才能追踪你的旅行。',
+    trackingStarted: '已开始追踪',
+    yourTripIsBeingTracked: '你的旅行正在被追踪。',
+    failedToStartTracking: '无法开始追踪。请重试。',
+    stopTrackingTitle: '停止追踪',
+    stopTrackingMessage: '确定要停止追踪这次旅行吗？',
+    stop: '停止',
+    trackingStopped: '已停止追踪',
+    tripSavedToHistory: '你的旅行已保存到记录中。',
+    failedToStopTracking: '无法停止追踪。请重试。',
+    dataMigrationCompleted: '数据迁移已完成。',
+    failedToMigrateData: '数据迁移失败。请重试。',
+    trackingDataCleared: '追踪数据已清除。',
+    failedToClearData: '无法清除数据。',
+    tripDeleted: '旅行已删除',
+    tripRemovedFromHistory: '这次旅行已从记录中移除。',
+    failedToDeleteTrip: '无法删除旅行。',
+    failedToLoadSettings: '无法加载设置',
+    failedToSaveThemePreference: '无法保存主题偏好',
+    failedToSaveLanguagePreference: '无法保存语言偏好',
+
+    migrateTripsHistory: '迁移旅行记录（开发）',
+    clearTrackingData: '清除追踪数据（开发）',
+
+    appDescription: '此应用会自动追踪你的位置，以检测你何时进入或离开申根区。',
+    schengenRuleExplanation: '在任意 180 天周期内，你最多可以在申根区停留 90 天。',
+  },
+
+  hi: {
+    appName: 'शेंगेन कैलकुलेटर',
+
+    back: '← वापस',
+    cancel: 'रद्द करें',
+    confirm: 'पुष्टि करें',
+    delete: 'हटाएं',
+    save: 'सहेजें',
+    settings: 'सेटिंग्स',
+    error: 'त्रुटि',
+    success: 'सफलता',
+    loading: 'लोड हो रहा है',
+    unknown: 'अज्ञात',
+
+    schengenCalculator: 'शेंगेन कैलकुलेटर',
+    status: 'स्थिति',
+    activeTracking: 'ट्रैकिंग चालू',
+    inactive: 'बंद',
+    daysUntilPeriodEnds: '180-दिन की अवधि खत्म होने तक दिन',
+    daysUsed: 'उपयोग किए गए दिन',
+    daysLeft: 'बचे हुए दिन',
+    daysUsedInSchengen: 'शेंगेन में उपयोग किए गए दिन',
+    daysRemaining: 'बचे हुए दिन',
+    currentLocation: 'वर्तमान लोकेशन',
+    schengenEntries180Days: 'शेंगेन प्रवेश (180 दिन)',
+    schengenExits180Days: 'शेंगेन निकास (180 दिन)',
+    tripStartDate: 'यात्रा आरंभ तिथि',
+    tracking: 'ट्रैकिंग हो रही है...',
+    notTracking: 'ट्रैकिंग बंद है',
+    notAvailable: 'उपलब्ध नहीं',
+    activeSchengenTripInfo: 'आप अभी सक्रिय शेंगेन यात्रा में हैं। दिन पिछले 180 दिनों की सभी प्रविष्टियों से गिने जाते हैं।',
+    schengenRuleInfo: 'अपनी शेंगेन यात्राओं को ट्रैक करें और 90/180 दिन नियम के तहत बचे हुए दिन गणना करें।',
+    monitoringSchengenBorderCrossings: 'शेंगेन सीमा पार करने की निगरानी हो रही है',
+    entries: 'प्रवेश',
+    exits: 'निकास',
+    startTracking: 'ट्रैकिंग शुरू करें',
+    stopTracking: 'ट्रैकिंग रोकें',
+    viewTripHistory: 'यात्रा इतिहास देखें',
+    entryExitHistory: 'प्रवेश/निकास इतिहास',
+    entry: 'प्रवेश',
+    exit: 'निकास',
+
+    tripHistory: 'यात्रा इतिहास',
+    noTripHistoryYet: 'अभी कोई यात्रा इतिहास नहीं',
+    completeTripToSeeHistory: 'अपनी यात्राएं यहां देखने के लिए एक ट्रैकिंग सत्र पूरा करें',
+    trip: 'यात्रा',
+    days: 'दिन',
+    from: 'से',
+    to: 'तक',
+    schengenDays: 'शेंगेन दिन',
+    countriesVisited: 'देखे गए देश',
+    tapForDetails: 'विवरण के लिए टैप करें',
+    swipeLeftToDelete: 'हटाने का बटन दिखाने के लिए बाएं स्वाइप करें',
+    noTripsYet: 'अभी कोई यात्रा नहीं',
+    active: 'सक्रिय',
+    started: 'शुरू',
+    ended: 'समाप्त',
+    countries: 'देश',
+    viewFullDetails: 'पूरा विवरण देखें',
+
+    tripDetails: 'यात्रा विवरण',
+    tripOverview: 'यात्रा सारांश',
+    duration: 'अवधि',
+    startDate: 'आरंभ तिथि',
+    endDate: 'समाप्ति तिथि',
+    totalEntries: 'कुल प्रवेश',
+    entryExitLog: 'प्रवेश/निकास लॉग',
+    noEntryExitData: 'कोई प्रवेश/निकास डेटा उपलब्ध नहीं',
+    stillInCountry: 'अभी भी देश में',
+    statusActiveOngoing: 'स्थिति: 🟢 सक्रिय (जारी)',
+    totalExits: 'कुल निकास',
+    countryRecords: 'देश रिकॉर्ड',
+    noCountryRecordsYet: 'अभी कोई देश रिकॉर्ड नहीं',
+    current: 'वर्तमान',
+
+    theme: 'थीम',
+    language: 'भाषा',
+    auto: 'ऑटो',
+    light: 'लाइट',
+    dark: 'डार्क',
+    followSystemTheme: 'सिस्टम थीम का पालन करें',
+    alwaysUseLightTheme: 'हमेशा लाइट थीम इस्तेमाल करें',
+    alwaysUseDarkTheme: 'हमेशा डार्क थीम इस्तेमाल करें',
+    loadingSettings: 'सेटिंग्स लोड हो रही हैं...',
+
+    permissionRequired: 'अनुमति आवश्यक',
+    locationPermissionRequired: 'आपकी यात्राएं ट्रैक करने के लिए लोकेशन अनुमति आवश्यक है।',
+    trackingStarted: 'ट्रैकिंग शुरू हुई',
+    yourTripIsBeingTracked: 'आपकी यात्रा अब ट्रैक की जा रही है।',
+    failedToStartTracking: 'ट्रैकिंग शुरू नहीं हो सकी। कृपया फिर कोशिश करें।',
+    stopTrackingTitle: 'ट्रैकिंग रोकें',
+    stopTrackingMessage: 'क्या आप वाकई इस यात्रा की ट्रैकिंग रोकना चाहते हैं?',
+    stop: 'रोकें',
+    trackingStopped: 'ट्रैकिंग बंद हुई',
+    tripSavedToHistory: 'आपकी यात्रा इतिहास में सहेज दी गई है।',
+    failedToStopTracking: 'ट्रैकिंग रोक नहीं सके। कृपया फिर कोशिश करें।',
+    dataMigrationCompleted: 'डेटा माइग्रेशन सफलतापूर्वक पूरा हुआ।',
+    failedToMigrateData: 'डेटा माइग्रेशन विफल रहा। कृपया फिर कोशिश करें।',
+    trackingDataCleared: 'ट्रैकिंग डेटा साफ कर दिया गया।',
+    failedToClearData: 'डेटा साफ नहीं हो सका।',
+    tripDeleted: 'यात्रा हटाई गई',
+    tripRemovedFromHistory: 'यात्रा आपके इतिहास से हटा दी गई है।',
+    failedToDeleteTrip: 'यात्रा हटाई नहीं जा सकी।',
+    failedToLoadSettings: 'सेटिंग्स लोड नहीं हो सकीं',
+    failedToSaveThemePreference: 'थीम पसंद सहेजी नहीं जा सकी',
+    failedToSaveLanguagePreference: 'भाषा पसंद सहेजी नहीं जा सकी',
+
+    migrateTripsHistory: 'यात्रा इतिहास माइग्रेट करें (Dev)',
+    clearTrackingData: 'ट्रैकिंग डेटा साफ करें (Dev)',
+
+    appDescription: 'यह ऐप शेंगेन क्षेत्र में आपके प्रवेश और निकास का पता लगाने के लिए आपकी लोकेशन अपने आप ट्रैक करता है।',
+    schengenRuleExplanation: 'किसी भी 180-दिन की अवधि में आप शेंगेन क्षेत्र में अधिकतम 90 दिन रह सकते हैं।',
+  },
+
+  tr: {
+    appName: 'Schengen Hesaplayıcı',
+
+    back: '← Geri',
+    cancel: 'İptal',
+    confirm: 'Onayla',
+    delete: 'Sil',
+    save: 'Kaydet',
+    settings: 'Ayarlar',
+    error: 'Hata',
+    success: 'Başarılı',
+    loading: 'Yükleniyor',
+    unknown: 'Bilinmiyor',
+
+    schengenCalculator: 'Schengen Hesaplayıcı',
+    status: 'Durum',
+    activeTracking: 'Aktif Takip',
+    inactive: 'Pasif',
+    daysUntilPeriodEnds: '180 günlük dönem bitene kadar kalan gün',
+    daysUsed: 'Kullanılan gün',
+    daysLeft: 'Kalan gün',
+    daysUsedInSchengen: 'Schengen’de Kullanılan Gün',
+    daysRemaining: 'Kalan Gün',
+    currentLocation: 'Mevcut Konum',
+    schengenEntries180Days: 'Schengen Girişleri (180 gün)',
+    schengenExits180Days: 'Schengen Çıkışları (180 gün)',
+    tripStartDate: 'Seyahat Başlangıç Tarihi',
+    tracking: 'Takip ediliyor...',
+    notTracking: 'Takip edilmiyor',
+    notAvailable: 'Yok',
+    activeSchengenTripInfo: 'Şu anda aktif bir Schengen seyahatindesiniz. Günler son 180 gündeki tüm girişlere göre hesaplanır.',
+    schengenRuleInfo: 'Schengen bölgesi ziyaretlerinizi takip edin ve 90/180 gün kuralına göre kalan günleri hesaplayın.',
+    monitoringSchengenBorderCrossings: 'Schengen sınır geçişleri izleniyor',
+    entries: 'Girişler',
+    exits: 'Çıkışlar',
+    startTracking: 'Takibi Başlat',
+    stopTracking: 'Takibi Durdur',
+    viewTripHistory: 'Seyahat Geçmişini Gör',
+    entryExitHistory: 'Giriş/Çıkış Geçmişi',
+    entry: 'Giriş',
+    exit: 'Çıkış',
+
+    tripHistory: 'Seyahat Geçmişi',
+    noTripHistoryYet: 'Henüz seyahat geçmişi yok',
+    completeTripToSeeHistory: 'Seyahatlerinizi burada görmek için bir takip oturumunu tamamlayın',
+    trip: 'Seyahat',
+    days: 'gün',
+    from: 'Başlangıç',
+    to: 'Bitiş',
+    schengenDays: 'Schengen Günleri',
+    countriesVisited: 'Ziyaret Edilen Ülkeler',
+    tapForDetails: 'Ayrıntılar için dokun',
+    swipeLeftToDelete: 'Sil düğmesini göstermek için sola kaydırın',
+    noTripsYet: 'Henüz seyahat yok',
+    active: 'Aktif',
+    started: 'Başladı',
+    ended: 'Bitti',
+    countries: 'Ülkeler',
+    viewFullDetails: 'Tüm Ayrıntıları Gör',
+
+    tripDetails: 'Seyahat Ayrıntıları',
+    tripOverview: 'Seyahat Özeti',
+    duration: 'Süre',
+    startDate: 'Başlangıç Tarihi',
+    endDate: 'Bitiş Tarihi',
+    totalEntries: 'Toplam Giriş',
+    entryExitLog: 'Giriş/Çıkış Kaydı',
+    noEntryExitData: 'Giriş/çıkış verisi yok',
+    stillInCountry: 'Hâlâ ülkede',
+    statusActiveOngoing: 'Durum: 🟢 Aktif (Devam ediyor)',
+    totalExits: 'Toplam Çıkış',
+    countryRecords: 'Ülke Kayıtları',
+    noCountryRecordsYet: 'Henüz ülke kaydı yok',
+    current: 'Mevcut',
+
     theme: 'Tema',
-    language: 'Idioma',
-    auto: 'Automático',
-    light: 'Claro',
-    dark: 'Oscuro',
-    followSystemTheme: 'Seguir tema del sistema',
-    alwaysUseLightTheme: 'Usar siempre tema claro',
-    alwaysUseDarkTheme: 'Usar siempre tema oscuro',
-    settingsAutomaticallySaved: 'La configuración se guarda automáticamente. Los cambios de tema tendrán efecto inmediatamente cuando sea compatible con tu dispositivo.',
-    loadingSettings: 'Cargando Configuración...',
-    
-    // Alert Messages
-    permissionRequired: 'Permiso Requerido',
-    locationPermissionRequired: 'Se requiere permiso de ubicación para rastrear tus viajes.',
-    trackingStarted: 'Seguimiento Iniciado',
-    yourTripIsBeingTracked: 'Tu viaje está siendo rastreado.',
-    failedToStartTracking: 'Error al iniciar el seguimiento. Por favor intenta de nuevo.',
-    stopTrackingTitle: 'Detener Seguimiento',
-    stopTrackingMessage: '¿Estás seguro de que quieres detener el seguimiento de este viaje?',
-    stop: 'Detener',
-    trackingStopped: 'Seguimiento Detenido',
-    tripSavedToHistory: 'Tu viaje ha sido guardado en el historial.',
-    failedToStopTracking: 'Error al detener el seguimiento. Por favor intenta de nuevo.',
-    dataMigrationCompleted: 'Migración de datos completada exitosamente.',
-    failedToMigrateData: 'Error al migrar datos. Por favor intenta de nuevo.',
-    trackingDataCleared: 'Datos de seguimiento eliminados.',
-    failedToClearData: 'Error al eliminar datos.',
-    tripDeleted: 'Viaje Eliminado',
-    tripRemovedFromHistory: 'El viaje ha sido eliminado de tu historial.',
-    failedToDeleteTrip: 'Error al eliminar viaje.',
-    failedToLoadSettings: 'Error al cargar configuración',
-    failedToSaveThemePreference: 'Error al guardar preferencia de tema',
-    failedToSaveLanguagePreference: 'Error al guardar preferencia de idioma',
-    
-    // Development/Debug
-    migrateTripsHistory: 'Migrar Historial de Viajes (Dev)',
-    clearTrackingData: 'Limpiar Datos de Seguimiento (Dev)',
-    
-    // Info Text
-    appDescription: 'Esta aplicación rastrea automáticamente tu ubicación para detectar cuándo entras o sales del área Schengen.',
-    schengenRuleExplanation: 'Puedes permanecer en el área Schengen hasta 90 días dentro de cualquier período de 180 días.',
+    language: 'Dil',
+    auto: 'Otomatik',
+    light: 'Açık',
+    dark: 'Koyu',
+    followSystemTheme: 'Sistem temasını takip et',
+    alwaysUseLightTheme: 'Her zaman açık temayı kullan',
+    alwaysUseDarkTheme: 'Her zaman koyu temayı kullan',
+    loadingSettings: 'Ayarlar yükleniyor...',
+
+    permissionRequired: 'İzin Gerekli',
+    locationPermissionRequired: 'Seyahatlerinizi takip etmek için konum izni gereklidir.',
+    trackingStarted: 'Takip Başladı',
+    yourTripIsBeingTracked: 'Seyahatiniz artık takip ediliyor.',
+    failedToStartTracking: 'Takip başlatılamadı. Lütfen tekrar deneyin.',
+    stopTrackingTitle: 'Takibi Durdur',
+    stopTrackingMessage: 'Bu seyahatin takibini durdurmak istediğinizden emin misiniz?',
+    stop: 'Durdur',
+    trackingStopped: 'Takip Durduruldu',
+    tripSavedToHistory: 'Seyahatiniz geçmişe kaydedildi.',
+    failedToStopTracking: 'Takip durdurulamadı. Lütfen tekrar deneyin.',
+    dataMigrationCompleted: 'Veri taşıma başarıyla tamamlandı.',
+    failedToMigrateData: 'Veri taşıma başarısız oldu. Lütfen tekrar deneyin.',
+    trackingDataCleared: 'Takip verileri temizlendi.',
+    failedToClearData: 'Veriler temizlenemedi.',
+    tripDeleted: 'Seyahat Silindi',
+    tripRemovedFromHistory: 'Seyahat geçmişinizden kaldırıldı.',
+    failedToDeleteTrip: 'Seyahat silinemedi.',
+    failedToLoadSettings: 'Ayarlar yüklenemedi',
+    failedToSaveThemePreference: 'Tema tercihi kaydedilemedi',
+    failedToSaveLanguagePreference: 'Dil tercihi kaydedilemedi',
+
+    migrateTripsHistory: 'Seyahat Geçmişini Taşı (Dev)',
+    clearTrackingData: 'Takip Verilerini Temizle (Dev)',
+
+    appDescription: 'Bu uygulama, Schengen bölgesine giriş ve çıkışlarınızı algılamak için konumunuzu otomatik olarak takip eder.',
+    schengenRuleExplanation: 'Herhangi bir 180 günlük dönem içinde Schengen bölgesinde en fazla 90 gün kalabilirsiniz.',
   },
-  
-  fr: {
-    // App Info
-    appName: 'Calculatrice Schengen',
-    
-    // Common UI Elements
-    back: '← Retour',
-    cancel: 'Annuler',
-    confirm: 'Confirmer',
-    delete: 'Supprimer',
-    save: 'Sauvegarder',
-    settings: 'Paramètres',
-    error: 'Erreur',
-    success: 'Succès',
-    loading: 'Chargement',
-    unknown: 'Inconnu',
-    
-    // Main Screen
-    schengenCalculator: 'Calculatrice Schengen',
-    status: 'Statut',
-    activeTracking: 'Suivi Actif',
-    inactive: 'Inactif',
-    daysUntilPeriodEnds: 'Jours jusqu\'à la fin de la période de 180 jours',
-    daysUsed: 'Jours Utilisés',
-    daysLeft: 'Jours Restants',
-    entries: 'Entrées',
-    exits: 'Sorties',
-    startTracking: 'Commencer le Suivi',
-    stopTracking: 'Arrêter le Suivi',
-    viewTripHistory: 'Voir l\'Historique des Voyages',
-    entryExitHistory: 'Historique des Entrées/Sorties',
-    entry: 'Entrée',
-    exit: 'Sortie',
-    
-    // Trip History Screen
-    tripHistory: 'Historique des Voyages',
-    noTripHistoryYet: 'Aucun historique de voyage pour le moment',
-    completeTripToSeeHistory: 'Terminez une session de suivi pour voir vos voyages ici',
-    trip: 'Voyage',
-    days: 'jours',
-    from: 'De',
-    to: 'À',
-    schengenDays: 'Jours Schengen',
-    countriesVisited: 'Pays Visités',
-    tapForDetails: 'Appuyez pour les détails',
-    swipeLeftToDelete: 'Glissez vers la gauche pour révéler le bouton supprimer',
-    
-    // Trip Details Modal
-    tripDetails: 'Détails du Voyage',
-    tripOverview: 'Aperçu du Voyage',
-    duration: 'Durée',
-    startDate: 'Date de Début',
-    endDate: 'Date de Fin',
-    totalEntries: 'Total des Entrées',
-    entryExitLog: 'Journal des Entrées/Sorties',
-    noEntryExitData: 'Aucune donnée d\'entrée/sortie disponible',
-    stillInCountry: 'Toujours dans le pays',
-    
-    // Settings Screen
-    theme: 'Thème',
-    language: 'Langue',
-    auto: 'Auto',
-    light: 'Clair',
-    dark: 'Sombre',
-    followSystemTheme: 'Suivre le thème du système',
-    alwaysUseLightTheme: 'Toujours utiliser le thème clair',
-    alwaysUseDarkTheme: 'Toujours utiliser le thème sombre',
-    settingsAutomaticallySaved: 'Les paramètres sont sauvegardés automatiquement. Les changements de thème prendront effet immédiatement lorsque supportés par votre appareil.',
-    loadingSettings: 'Chargement des Paramètres...',
-    
-    // Alert Messages
-    permissionRequired: 'Permission Requise',
-    locationPermissionRequired: 'La permission de localisation est requise pour suivre vos voyages.',
-    trackingStarted: 'Suivi Commencé',
-    yourTripIsBeingTracked: 'Votre voyage est maintenant suivi.',
-    failedToStartTracking: 'Échec du démarrage du suivi. Veuillez réessayer.',
-    stopTrackingTitle: 'Arrêter le Suivi',
-    stopTrackingMessage: 'Êtes-vous sûr de vouloir arrêter le suivi de ce voyage?',
-    stop: 'Arrêter',
-    trackingStopped: 'Suivi Arrêté',
-    tripSavedToHistory: 'Votre voyage a été sauvegardé dans l\'historique.',
-    failedToStopTracking: 'Échec de l\'arrêt du suivi. Veuillez réessayer.',
-    dataMigrationCompleted: 'Migration des données terminée avec succès.',
-    failedToMigrateData: 'Échec de la migration des données. Veuillez réessayer.',
-    trackingDataCleared: 'Données de suivi effacées.',
-    failedToClearData: 'Échec de l\'effacement des données.',
-    tripDeleted: 'Voyage Supprimé',
-    tripRemovedFromHistory: 'Le voyage a été supprimé de votre historique.',
-    failedToDeleteTrip: 'Échec de la suppression du voyage.',
-    failedToLoadSettings: 'Échec du chargement des paramètres',
-    failedToSaveThemePreference: 'Échec de la sauvegarde de la préférence de thème',
-    failedToSaveLanguagePreference: 'Échec de la sauvegarde de la préférence de langue',
-    
-    // Development/Debug
-    migrateTripsHistory: 'Migrer l\'Historique des Voyages (Dev)',
-    clearTrackingData: 'Effacer les Données de Suivi (Dev)',
-    
-    // Info Text
-    appDescription: 'Cette application suit automatiquement votre localisation pour détecter quand vous entrez ou sortez de l\'espace Schengen.',
-    schengenRuleExplanation: 'Vous pouvez rester dans l\'espace Schengen jusqu\'à 90 jours dans toute période de 180 jours.',
-  },
-  
-  de: {
-    // App Info
-    appName: 'Schengen Rechner',
-    
-    // Common UI Elements
-    back: '← Zurück',
-    cancel: 'Abbrechen',
-    confirm: 'Bestätigen',
-    delete: 'Löschen',
-    save: 'Speichern',
-    settings: 'Einstellungen',
-    error: 'Fehler',
-    success: 'Erfolg',
-    loading: 'Laden',
-    unknown: 'Unbekannt',
-    
-    // Main Screen
-    schengenCalculator: 'Schengen Rechner',
-    status: 'Status',
-    activeTracking: 'Aktive Verfolgung',
-    inactive: 'Inaktiv',
-    daysUntilPeriodEnds: 'Tage bis zum Ende der 180-Tage-Periode',
-    daysUsed: 'Verwendete Tage',
-    daysLeft: 'Verbleibende Tage',
-    entries: 'Einreisen',
-    exits: 'Ausreisen',
-    startTracking: 'Verfolgung Starten',
-    stopTracking: 'Verfolgung Stoppen',
-    viewTripHistory: 'Reiseverlauf Anzeigen',
-    entryExitHistory: 'Ein-/Ausreise-Verlauf',
-    entry: 'Einreise',
-    exit: 'Ausreise',
-    
-    // Trip History Screen
-    tripHistory: 'Reiseverlauf',
-    noTripHistoryYet: 'Noch kein Reiseverlauf vorhanden',
-    completeTripToSeeHistory: 'Schließen Sie eine Tracking-Sitzung ab, um Ihre Reisen hier zu sehen',
-    trip: 'Reise',
-    days: 'Tage',
-    from: 'Von',
-    to: 'Bis',
-    schengenDays: 'Schengen-Tage',
-    countriesVisited: 'Besuchte Länder',
-    tapForDetails: 'Tippen für Details',
-    swipeLeftToDelete: 'Nach links wischen, um Löschen-Button anzuzeigen',
-    
-    // Trip Details Modal
-    tripDetails: 'Reisedetails',
-    tripOverview: 'Reiseübersicht',
-    duration: 'Dauer',
-    startDate: 'Startdatum',
-    endDate: 'Enddatum',
-    totalEntries: 'Gesamte Einreisen',
-    entryExitLog: 'Ein-/Ausreise-Protokoll',
-    noEntryExitData: 'Keine Ein-/Ausreisedaten verfügbar',
-    stillInCountry: 'Noch im Land',
-    
-    // Settings Screen
-    theme: 'Design',
-    language: 'Sprache',
-    auto: 'Automatisch',
-    light: 'Hell',
-    dark: 'Dunkel',
-    followSystemTheme: 'System-Design folgen',
-    alwaysUseLightTheme: 'Immer helles Design verwenden',
-    alwaysUseDarkTheme: 'Immer dunkles Design verwenden',
-    settingsAutomaticallySaved: 'Einstellungen werden automatisch gespeichert. Design-Änderungen werden sofort wirksam, wenn von Ihrem Gerät unterstützt.',
-    loadingSettings: 'Einstellungen Laden...',
-    
-    // Alert Messages
-    permissionRequired: 'Berechtigung Erforderlich',
-    locationPermissionRequired: 'Standortberechtigung ist erforderlich, um Ihre Reisen zu verfolgen.',
-    trackingStarted: 'Verfolgung Gestartet',
-    yourTripIsBeingTracked: 'Ihre Reise wird jetzt verfolgt.',
-    failedToStartTracking: 'Verfolgung konnte nicht gestartet werden. Bitte versuchen Sie es erneut.',
-    stopTrackingTitle: 'Verfolgung Stoppen',
-    stopTrackingMessage: 'Sind Sie sicher, dass Sie die Verfolgung dieser Reise stoppen möchten?',
-    stop: 'Stoppen',
-    trackingStopped: 'Verfolgung Gestoppt',
-    tripSavedToHistory: 'Ihre Reise wurde im Verlauf gespeichert.',
-    failedToStopTracking: 'Verfolgung konnte nicht gestoppt werden. Bitte versuchen Sie es erneut.',
-    dataMigrationCompleted: 'Datenmigration erfolgreich abgeschlossen.',
-    failedToMigrateData: 'Datenmigration fehlgeschlagen. Bitte versuchen Sie es erneut.',
-    trackingDataCleared: 'Verfolgungsdaten gelöscht.',
-    failedToClearData: 'Daten konnten nicht gelöscht werden.',
-    tripDeleted: 'Reise Gelöscht',
-    tripRemovedFromHistory: 'Die Reise wurde aus Ihrem Verlauf entfernt.',
-    failedToDeleteTrip: 'Reise konnte nicht gelöscht werden.',
-    failedToLoadSettings: 'Einstellungen konnten nicht geladen werden',
-    failedToSaveThemePreference: 'Design-Einstellung konnte nicht gespeichert werden',
-    failedToSaveLanguagePreference: 'Sprach-Einstellung konnte nicht gespeichert werden',
-    
-    // Development/Debug
-    migrateTripsHistory: 'Reiseverlauf Migrieren (Dev)',
-    clearTrackingData: 'Verfolgungsdaten Löschen (Dev)',
-    
-    // Info Text
-    appDescription: 'Diese App verfolgt automatisch Ihren Standort, um zu erkennen, wann Sie den Schengen-Raum betreten oder verlassen.',
-    schengenRuleExplanation: 'Sie können bis zu 90 Tage innerhalb eines beliebigen 180-Tage-Zeitraums im Schengen-Raum bleiben.',
-  },
-  
-  it: {
-    // App Info
-    appName: 'Calcolatore Schengen',
-    
-    // Common UI Elements
-    back: '← Indietro',
-    cancel: 'Annulla',
-    confirm: 'Conferma',
-    delete: 'Elimina',
-    save: 'Salva',
-    settings: 'Impostazioni',
-    error: 'Errore',
-    success: 'Successo',
-    loading: 'Caricamento',
-    unknown: 'Sconosciuto',
-    
-    // Main Screen
-    schengenCalculator: 'Calcolatore Schengen',
-    status: 'Stato',
-    activeTracking: 'Tracciamento Attivo',
-    inactive: 'Inattivo',
-    daysUntilPeriodEnds: 'Giorni fino alla fine del periodo di 180 giorni',
-    daysUsed: 'Giorni Utilizzati',
-    daysLeft: 'Giorni Rimasti',
-    entries: 'Ingressi',
-    exits: 'Uscite',
-    startTracking: 'Inizia Tracciamento',
-    stopTracking: 'Ferma Tracciamento',
-    viewTripHistory: 'Visualizza Cronologia Viaggi',
-    entryExitHistory: 'Cronologia Ingressi/Uscite',
-    entry: 'Ingresso',
-    exit: 'Uscita',
-    
-    // Trip History Screen
-    tripHistory: 'Cronologia Viaggi',
-    noTripHistoryYet: 'Nessuna cronologia viaggi ancora',
-    completeTripToSeeHistory: 'Completa una sessione di tracciamento per vedere i tuoi viaggi qui',
-    trip: 'Viaggio',
-    days: 'giorni',
-    from: 'Da',
-    to: 'A',
-    schengenDays: 'Giorni Schengen',
-    countriesVisited: 'Paesi Visitati',
-    tapForDetails: 'Tocca per i dettagli',
-    swipeLeftToDelete: 'Scorri a sinistra per rivelare il pulsante elimina',
-    
-    // Trip Details Modal
-    tripDetails: 'Dettagli Viaggio',
-    tripOverview: 'Panoramica Viaggio',
-    duration: 'Durata',
-    startDate: 'Data di Inizio',
-    endDate: 'Data di Fine',
-    totalEntries: 'Ingressi Totali',
-    entryExitLog: 'Registro Ingressi/Uscite',
-    noEntryExitData: 'Nessun dato di ingresso/uscita disponibile',
-    stillInCountry: 'Ancora nel paese',
-    
-    // Settings Screen
-    theme: 'Tema',
-    language: 'Lingua',
-    auto: 'Auto',
-    light: 'Chiaro',
-    dark: 'Scuro',
-    followSystemTheme: 'Segui tema del sistema',
-    alwaysUseLightTheme: 'Usa sempre tema chiaro',
-    alwaysUseDarkTheme: 'Usa sempre tema scuro',
-    settingsAutomaticallySaved: 'Le impostazioni vengono salvate automaticamente. I cambiamenti di tema avranno effetto immediatamente quando supportati dal tuo dispositivo.',
-    loadingSettings: 'Caricamento Impostazioni...',
-    
-    // Alert Messages
-    permissionRequired: 'Permesso Richiesto',
-    locationPermissionRequired: 'È richiesto il permesso di localizzazione per tracciare i tuoi viaggi.',
-    trackingStarted: 'Tracciamento Iniziato',
-    yourTripIsBeingTracked: 'Il tuo viaggio è ora tracciato.',
-    failedToStartTracking: 'Impossibile avviare il tracciamento. Riprova.',
-    stopTrackingTitle: 'Ferma Tracciamento',
-    stopTrackingMessage: 'Sei sicuro di voler fermare il tracciamento di questo viaggio?',
-    stop: 'Ferma',
-    trackingStopped: 'Tracciamento Fermato',
-    tripSavedToHistory: 'Il tuo viaggio è stato salvato nella cronologia.',
-    failedToStopTracking: 'Impossibile fermare il tracciamento. Riprova.',
-    dataMigrationCompleted: 'Migrazione dati completata con successo.',
-    failedToMigrateData: 'Migrazione dati fallita. Riprova.',
-    trackingDataCleared: 'Dati di tracciamento cancellati.',
-    failedToClearData: 'Impossibile cancellare i dati.',
-    tripDeleted: 'Viaggio Eliminato',
-    tripRemovedFromHistory: 'Il viaggio è stato rimosso dalla tua cronologia.',
-    failedToDeleteTrip: 'Impossibile eliminare il viaggio.',
-    failedToLoadSettings: 'Impossibile caricare le impostazioni',
-    failedToSaveThemePreference: 'Impossibile salvare la preferenza del tema',
-    failedToSaveLanguagePreference: 'Impossibile salvare la preferenza della lingua',
-    
-    // Development/Debug
-    migrateTripsHistory: 'Migra Cronologia Viaggi (Dev)',
-    clearTrackingData: 'Cancella Dati Tracciamento (Dev)',
-    
-    // Info Text
-    appDescription: 'Questa app traccia automaticamente la tua posizione per rilevare quando entri o esci dall\'area Schengen.',
-    schengenRuleExplanation: 'Puoi rimanere nell\'area Schengen fino a 90 giorni entro qualsiasi periodo di 180 giorni.',
+
+  ar: {
+    appName: 'حاسبة شنغن',
+
+    back: '← رجوع',
+    cancel: 'إلغاء',
+    confirm: 'تأكيد',
+    delete: 'حذف',
+    save: 'حفظ',
+    settings: 'الإعدادات',
+    error: 'خطأ',
+    success: 'نجاح',
+    loading: 'جار التحميل',
+    unknown: 'غير معروف',
+
+    schengenCalculator: 'حاسبة شنغن',
+    status: 'الحالة',
+    activeTracking: 'التتبع نشط',
+    inactive: 'غير نشط',
+    daysUntilPeriodEnds: 'الأيام المتبقية حتى نهاية فترة 180 يوماً',
+    daysUsed: 'الأيام المستخدمة',
+    daysLeft: 'الأيام المتبقية',
+    daysUsedInSchengen: 'الأيام المستخدمة في شنغن',
+    daysRemaining: 'الأيام المتبقية',
+    currentLocation: 'الموقع الحالي',
+    schengenEntries180Days: 'دخول شنغن (180 يوماً)',
+    schengenExits180Days: 'خروج شنغن (180 يوماً)',
+    tripStartDate: 'تاريخ بداية الرحلة',
+    tracking: 'جار التتبع...',
+    notTracking: 'لا يتم التتبع',
+    notAvailable: 'غير متاح',
+    activeSchengenTripInfo: 'أنت حالياً في رحلة شنغن نشطة. يتم حساب الأيام من جميع مرات الدخول خلال آخر 180 يوماً.',
+    schengenRuleInfo: 'تتبع زياراتك لمنطقة شنغن واحسب الأيام المتبقية وفق قاعدة 90/180 يوماً.',
+    monitoringSchengenBorderCrossings: 'تتم مراقبة عبور حدود شنغن',
+    entries: 'الدخول',
+    exits: 'الخروج',
+    startTracking: 'بدء التتبع',
+    stopTracking: 'إيقاف التتبع',
+    viewTripHistory: 'عرض سجل الرحلات',
+    entryExitHistory: 'سجل الدخول/الخروج',
+    entry: 'دخول',
+    exit: 'خروج',
+
+    tripHistory: 'سجل الرحلات',
+    noTripHistoryYet: 'لا يوجد سجل رحلات بعد',
+    completeTripToSeeHistory: 'أكمل جلسة تتبع لعرض رحلاتك هنا',
+    trip: 'رحلة',
+    days: 'أيام',
+    from: 'من',
+    to: 'إلى',
+    schengenDays: 'أيام شنغن',
+    countriesVisited: 'الدول التي تمت زيارتها',
+    tapForDetails: 'اضغط للتفاصيل',
+    swipeLeftToDelete: 'اسحب لليسار لإظهار زر الحذف',
+    noTripsYet: 'لا توجد رحلات بعد',
+    active: 'نشطة',
+    started: 'بدأت',
+    ended: 'انتهت',
+    countries: 'الدول',
+    viewFullDetails: 'عرض التفاصيل الكاملة',
+
+    tripDetails: 'تفاصيل الرحلة',
+    tripOverview: 'ملخص الرحلة',
+    duration: 'المدة',
+    startDate: 'تاريخ البداية',
+    endDate: 'تاريخ النهاية',
+    totalEntries: 'إجمالي مرات الدخول',
+    entryExitLog: 'سجل الدخول/الخروج',
+    noEntryExitData: 'لا توجد بيانات دخول/خروج',
+    stillInCountry: 'ما زلت في الدولة',
+    statusActiveOngoing: 'الحالة: 🟢 نشطة (مستمرة)',
+    totalExits: 'إجمالي مرات الخروج',
+    countryRecords: 'سجلات الدول',
+    noCountryRecordsYet: 'لا توجد سجلات دول بعد',
+    current: 'الحالي',
+
+    theme: 'المظهر',
+    language: 'اللغة',
+    auto: 'تلقائي',
+    light: 'فاتح',
+    dark: 'داكن',
+    followSystemTheme: 'اتبع مظهر النظام',
+    alwaysUseLightTheme: 'استخدم المظهر الفاتح دائماً',
+    alwaysUseDarkTheme: 'استخدم المظهر الداكن دائماً',
+    loadingSettings: 'جار تحميل الإعدادات...',
+
+    permissionRequired: 'الإذن مطلوب',
+    locationPermissionRequired: 'إذن الموقع مطلوب لتتبع رحلاتك.',
+    trackingStarted: 'بدأ التتبع',
+    yourTripIsBeingTracked: 'يتم الآن تتبع رحلتك.',
+    failedToStartTracking: 'تعذر بدء التتبع. يرجى المحاولة مرة أخرى.',
+    stopTrackingTitle: 'إيقاف التتبع',
+    stopTrackingMessage: 'هل أنت متأكد أنك تريد إيقاف تتبع هذه الرحلة؟',
+    stop: 'إيقاف',
+    trackingStopped: 'تم إيقاف التتبع',
+    tripSavedToHistory: 'تم حفظ رحلتك في السجل.',
+    failedToStopTracking: 'تعذر إيقاف التتبع. يرجى المحاولة مرة أخرى.',
+    dataMigrationCompleted: 'اكتملت عملية ترحيل البيانات بنجاح.',
+    failedToMigrateData: 'فشل ترحيل البيانات. يرجى المحاولة مرة أخرى.',
+    trackingDataCleared: 'تم مسح بيانات التتبع.',
+    failedToClearData: 'تعذر مسح البيانات.',
+    tripDeleted: 'تم حذف الرحلة',
+    tripRemovedFromHistory: 'تمت إزالة الرحلة من سجلك.',
+    failedToDeleteTrip: 'تعذر حذف الرحلة.',
+    failedToLoadSettings: 'تعذر تحميل الإعدادات',
+    failedToSaveThemePreference: 'تعذر حفظ تفضيل المظهر',
+    failedToSaveLanguagePreference: 'تعذر حفظ تفضيل اللغة',
+
+    migrateTripsHistory: 'ترحيل سجل الرحلات (Dev)',
+    clearTrackingData: 'مسح بيانات التتبع (Dev)',
+
+    appDescription: 'يتتبع هذا التطبيق موقعك تلقائياً لاكتشاف دخولك إلى منطقة شنغن أو خروجك منها.',
+    schengenRuleExplanation: 'يمكنك البقاء في منطقة شنغن لمدة تصل إلى 90 يوماً ضمن أي فترة قدرها 180 يوماً.',
   },
 };
 
-// Function to get language strings based on current language preference
 export function getLanguageStrings(language: LanguagePreference): LanguageStrings {
   return LANGUAGE_DATA[language] || LANGUAGE_DATA.en;
 }
 
-// Function to get a specific translated string
 export function t(key: keyof LanguageStrings, language: LanguagePreference): string {
   const strings = getLanguageStrings(language);
   return strings[key] || LANGUAGE_DATA.en[key] || key;
 }
 
-// Re-export language preference type for convenience
 export type { LanguagePreference };

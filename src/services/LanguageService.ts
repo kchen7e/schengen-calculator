@@ -1,9 +1,9 @@
-import { getSettings } from '../services/SettingsService';
+import { getDefaultLanguagePreference, getSettings } from '../services/SettingsService';
 import { getLanguageStrings, t, type LanguageStrings, type LanguagePreference } from '../data/languageData';
 
 class LanguageService {
-  private currentLanguage: LanguagePreference = 'en';
-  private strings: LanguageStrings = getLanguageStrings('en');
+  private currentLanguage: LanguagePreference = getDefaultLanguagePreference();
+  private strings: LanguageStrings = getLanguageStrings(this.currentLanguage);
   private listeners: Array<(strings: LanguageStrings) => void> = [];
 
   async initialize(): Promise<void> {

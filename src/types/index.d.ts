@@ -36,29 +36,8 @@ export interface SettingsScreenProps {
 }
 
 // Language and theme types
-export interface LanguageStrings {
-  // App basics
-  appName: string;
-  
-  // Navigation
-  viewTripHistory: string;
-  settings: string;
-  back: string;
-  
-  // History
-  tripHistory: string;
-  noTrips: string;
-  delete: string;
-  
-  // Settings
-  language: string;
-  theme: string;
-  auto: string;
-  light: string;
-  dark: string;
-}
-
-export type LanguageCode = 'en' | 'de' | 'fr' | 'es' | 'it' | 'pt' | 'nl' | 'pl';
+export type { LanguageStrings } from '../data/languageData';
+export type LanguageCode = 'en' | 'zh' | 'hi' | 'tr' | 'ar';
 export type ThemeMode = 'auto' | 'light' | 'dark';
 
 // Additional types for compatibility

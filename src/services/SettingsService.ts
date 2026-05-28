@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getLocales } from 'expo-localization';
 
 export type ThemePreference = 'auto' | 'light' | 'dark';
-export type LanguagePreference = 'en' | 'es' | 'fr' | 'de' | 'it';
+export type LanguagePreference = 'en' | 'zh' | 'hi' | 'tr' | 'ar';
 
 export interface AppSettings {
   theme: ThemePreference;
@@ -10,10 +11,24 @@ export interface AppSettings {
 
 const SETTINGS_KEY = 'app_settings';
 
-const DEFAULT_SETTINGS: AppSettings = {
-  theme: 'auto',
-  language: 'en'
+const isLanguagePreference = (language: unknown): language is LanguagePreference => {
+  return language === 'en' || language === 'zh' || language === 'hi' || language === 'tr' || language === 'ar';
 };
+
+export const getDefaultLanguagePreference = (): LanguagePreference => {
+  try {
+    const languageCode = getLocales()[0]?.languageCode?.toLowerCase();
+    return isLanguagePreference(languageCode) ? languageCode : 'en';
+  } catch (error) {
+    console.warn('Failed to detect system language:', error);
+    return 'en';
+  }
+};
+
+const getDefaultSettings = (): AppSettings => ({
+  theme: 'auto',
+  language: getDefaultLanguagePreference(),
+});
 
 // Settings change listeners
 type SettingsChangeListener = (settings: AppSettings) => void;
@@ -21,19 +36,20 @@ const listeners: SettingsChangeListener[] = [];
 
 export const getSettings = async (): Promise<AppSettings> => {
   try {
+    const defaultSettings = getDefaultSettings();
     const settingsJson = await AsyncStorage.getItem(SETTINGS_KEY);
     if (settingsJson) {
       const settings = JSON.parse(settingsJson) as AppSettings;
       // Ensure all required fields exist with defaults
       return {
-        theme: settings.theme || DEFAULT_SETTINGS.theme,
-        language: settings.language || DEFAULT_SETTINGS.language
+        theme: settings.theme || defaultSettings.theme,
+        language: isLanguagePreference(settings.language) ? settings.language : defaultSettings.language
       };
     }
-    return DEFAULT_SETTINGS;
+    return defaultSettings;
   } catch (error) {
     console.error('Error loading settings:', error);
-    return DEFAULT_SETTINGS;
+    return getDefaultSettings();
   }
 };
 

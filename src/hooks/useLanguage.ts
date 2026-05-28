@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getSettings, subscribeToSettingsChanges } from '../services/SettingsService';
+import { getDefaultLanguagePreference, getSettings, subscribeToSettingsChanges } from '../services/SettingsService';
 import { getLanguageStrings, type LanguageStrings, type LanguagePreference } from '../data/languageData';
 
 /**
@@ -7,7 +7,7 @@ import { getLanguageStrings, type LanguageStrings, type LanguagePreference } fro
  * Automatically updates when language settings change
  */
 export function useLanguageStrings(): LanguageStrings {
-  const [strings, setStrings] = useState<LanguageStrings>(getLanguageStrings('en'));
+  const [strings, setStrings] = useState<LanguageStrings>(() => getLanguageStrings(getDefaultLanguagePreference()));
 
   useEffect(() => {
     const loadLanguage = async () => {
@@ -37,7 +37,7 @@ export function useLanguageStrings(): LanguageStrings {
  * Hook to get the current language preference
  */
 export function useCurrentLanguage(): LanguagePreference {
-  const [language, setLanguage] = useState<LanguagePreference>('en');
+  const [language, setLanguage] = useState<LanguagePreference>(() => getDefaultLanguagePreference());
 
   useEffect(() => {
     const loadLanguage = async () => {

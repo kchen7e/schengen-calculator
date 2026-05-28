@@ -7,7 +7,7 @@ import {
   Alert
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { getAppStyles, useThemedStyles, useSystemTheme } from '../styles';
+import { getAppStyles, useThemedStyles, useStatusBarTheme } from '../styles';
 import { useTranslation } from '../hooks/useLanguage';
 import { TripService } from '../services/TripService';
 import { startTracking, stopTracking, isTrackingActive, startLocationMonitoring } from '../services/LocationTrackingService';
@@ -45,13 +45,16 @@ const MainScreen: React.FC<MainScreenProps> = ({ onViewTripHistory, onViewSettin
   };
 
   useEffect(() => {
-    // Start location monitoring when app loads (always running)
+    // Restore background monitoring only if the user previously started tracking.
     const initializeApp = async () => {
       try {
-        await startLocationMonitoring();
-        console.log('Location monitoring started on app launch');
+        const trackingActive = await isTrackingActive();
+        if (trackingActive) {
+          await startLocationMonitoring();
+          console.log('Location monitoring restored on app launch');
+        }
       } catch (error) {
-        console.warn('Failed to start location monitoring on app launch:', error);
+        console.warn('Failed to restore location monitoring on app launch:', error);
       }
       
       await loadTripStatus();
@@ -70,7 +73,7 @@ const MainScreen: React.FC<MainScreenProps> = ({ onViewTripHistory, onViewSettin
       await loadTripStatus(); // Refresh display
     } catch (error) {
       console.error('Error starting tracking:', error);
-      Alert.alert('Error', 'Failed to start tracking');
+      Alert.alert(t.error, t.failedToStartTracking);
     }
   };
 
@@ -80,13 +83,13 @@ const MainScreen: React.FC<MainScreenProps> = ({ onViewTripHistory, onViewSettin
       await loadTripStatus(); // Refresh display
     } catch (error) {
       console.error('Error stopping tracking:', error);
-      Alert.alert('Error', 'Failed to stop tracking');
+      Alert.alert(t.error, t.failedToStopTracking);
     }
   };
 
 
   const formatDate = (timestamp: number | null): string => {
-    if (!timestamp) return 'N/A';
+    if (!timestamp) return t.notAvailable;
     return new Date(timestamp).toLocaleDateString(undefined, {
       year: 'numeric',
       month: 'short', 
@@ -96,7 +99,7 @@ const MainScreen: React.FC<MainScreenProps> = ({ onViewTripHistory, onViewSettin
   };
 
   const formatDateTime = (timestamp: number | null): string => {
-    if (!timestamp) return 'N/A';
+    if (!timestamp) return t.notAvailable;
     return new Date(timestamp).toLocaleString(undefined, {
       year: 'numeric',
       month: 'short',
@@ -109,42 +112,42 @@ const MainScreen: React.FC<MainScreenProps> = ({ onViewTripHistory, onViewSettin
 
   const formatCurrentLocation = (): string => {
     if (!tripStatus.currentCountry) {
-      return tripStatus.isTracking ? 'Tracking...' : 'Not tracking';
+      return tripStatus.isTracking ? t.tracking : t.notTracking;
     }
     return tripStatus.currentCountry;
   };
 
   return (
     <View style={appStyles.container}>
-      <StatusBar style={useSystemTheme()} />
-      <ScrollView style={appStyles.scrollContainer}>
-        <Text style={appStyles.title}>Schengen Calculator</Text>
+      <StatusBar style={useStatusBarTheme()} />
+      <ScrollView contentContainerStyle={appStyles.scrollContainer}>
+        <Text style={appStyles.title}>{t.schengenCalculator}</Text>
 
         {/* Trip Status Display */}
         <View style={appStyles.infoContainer}>
           <View style={appStyles.historyItem}>
-            <Text style={appStyles.historyType}>Days Used in Schengen</Text>
-            <Text style={appStyles.historyDate}>{tripStatus.daysUsedInSchengen} days</Text>
+            <Text style={appStyles.historyType}>{t.daysUsedInSchengen}</Text>
+            <Text style={appStyles.historyDate}>{tripStatus.daysUsedInSchengen} {t.days}</Text>
           </View>
           <View style={appStyles.historyItem}>
-            <Text style={appStyles.historyType}>Days Remaining</Text>
-            <Text style={appStyles.historyDate}>{tripStatus.daysRemaining} days</Text>
+            <Text style={appStyles.historyType}>{t.daysRemaining}</Text>
+            <Text style={appStyles.historyDate}>{tripStatus.daysRemaining} {t.days}</Text>
           </View>
           <View style={appStyles.historyItem}>
-            <Text style={appStyles.historyType}>Current Location</Text>
+            <Text style={appStyles.historyType}>{t.currentLocation}</Text>
             <Text style={appStyles.historyDate}>{formatCurrentLocation()}</Text>
           </View>
           <View style={appStyles.historyItem}>
-            <Text style={appStyles.historyType}>Schengen Entries (180 days)</Text>
+            <Text style={appStyles.historyType}>{t.schengenEntries180Days}</Text>
             <Text style={appStyles.historyDate}>{tripStatus.schengenEntries}</Text>
           </View>
           <View style={appStyles.historyItem}>
-            <Text style={appStyles.historyType}>Schengen Exits (180 days)</Text>
+            <Text style={appStyles.historyType}>{t.schengenExits180Days}</Text>
             <Text style={appStyles.historyDate}>{tripStatus.schengenExits}</Text>
           </View>
           {tripStatus.tripStartDate && (
             <View style={appStyles.historyItem}>
-              <Text style={appStyles.historyType}>Trip Start Date</Text>
+              <Text style={appStyles.historyType}>{t.tripStartDate}</Text>
               <Text style={appStyles.historyDate}>{formatDate(tripStatus.tripStartDate)}</Text>
             </View>
           )}
@@ -157,7 +160,7 @@ const MainScreen: React.FC<MainScreenProps> = ({ onViewTripHistory, onViewSettin
             onPress={tripStatus.isTracking ? handleStopTracking : handleStartTracking}
           >
             <Text style={appStyles.buttonText}>
-              {tripStatus.isTracking ? 'Stop Tracking' : 'Start Tracking'}
+              {tripStatus.isTracking ? t.stopTracking : t.startTracking}
             </Text>
           </TouchableOpacity>
           
@@ -174,8 +177,8 @@ const MainScreen: React.FC<MainScreenProps> = ({ onViewTripHistory, onViewSettin
         <View style={appStyles.infoContainer}>
           <Text style={appStyles.infoText}>
             {tripStatus.isInTrip 
-              ? 'Currently in an active Schengen trip. Days are calculated from all entries in the last 180 days.'
-              : 'Track your Schengen area visits and calculate remaining days within the 90/180 day rule.'
+              ? t.activeSchengenTripInfo
+              : t.schengenRuleInfo
             }
           </Text>
         </View>

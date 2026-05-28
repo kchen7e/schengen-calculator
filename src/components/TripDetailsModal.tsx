@@ -7,11 +7,15 @@ import {
   ScrollView
 } from 'react-native';
 import { getModalStyles, useThemedStyles } from '../styles';
+import { formatCountryDisplay } from '../data/schengenData';
+import { useTranslation } from '../hooks/useLanguage';
+import { calculateInclusiveCalendarDays } from '../services/SchengenRuleCalculator';
 import type { TripDetailsModalProps } from '../types';
 
 const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onClose }) => {
   // Get themed styles that automatically update when system theme changes
   const modalStyles = useThemedStyles(getModalStyles);
+  const { strings: t } = useTranslation();
   
   if (!trip) return null;
 
@@ -29,7 +33,7 @@ const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onCl
   const formatCompactDateTime = (timestamp: number): string => {
     const date = new Date(timestamp);
     const day = date.getDate().toString().padStart(2, '0');
-    const month = date.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
+    const month = date.toLocaleDateString(undefined, { month: 'short' }).toUpperCase();
     const hours = date.getHours().toString().padStart(2, '0');
     const minutes = date.getMinutes().toString().padStart(2, '0');
     return `${day}${month} ${hours}:${minutes}`;
@@ -46,9 +50,9 @@ const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onCl
 
   const calculateTripDuration = (): number => {
     if (trip.schengenEntryDate && trip.schengenExitDate) {
-      return Math.ceil((trip.schengenExitDate - trip.schengenEntryDate) / (1000 * 60 * 60 * 24));
+      return calculateInclusiveCalendarDays(trip.schengenEntryDate, trip.schengenExitDate);
     } else if (trip.schengenEntryDate) {
-      return Math.ceil((Date.now() - trip.schengenEntryDate) / (1000 * 60 * 60 * 24));
+      return calculateInclusiveCalendarDays(trip.schengenEntryDate, Date.now());
     }
     return 0;
   };
@@ -72,7 +76,7 @@ const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onCl
 
   const calculateRecordDuration = (record: any): number => {
     const exitTime = record.exitDate || Date.now();
-    return Math.ceil((exitTime - record.entryDate) / (1000 * 60 * 60 * 24));
+    return calculateInclusiveCalendarDays(record.entryDate, exitTime);
   };
 
   const summary = calculateTripSummary();
@@ -88,7 +92,7 @@ const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onCl
         <View style={modalStyles.modalContent}>
           <View style={modalStyles.modalHeader}>
             <Text style={modalStyles.modalTitle}>
-              Trip Details {summary.isActive ? '🟢' : ''}
+              {t.tripDetails} {summary.isActive ? '🟢' : ''}
             </Text>
             <TouchableOpacity style={modalStyles.modalCloseButton} onPress={onClose}>
               <Text style={modalStyles.modalCloseText}>×</Text>
@@ -97,140 +101,85 @@ const TripDetailsModal: React.FC<TripDetailsModalProps> = ({ trip, visible, onCl
           
           <ScrollView style={modalStyles.modalScrollView}>
             <View style={modalStyles.modalSection}>
-              <Text style={modalStyles.modalSectionTitle}>Trip Overview</Text>
+              <Text style={modalStyles.modalSectionTitle}>{t.tripOverview}</Text>
               <Text style={modalStyles.modalText}>
-                Duration: {summary.totalDays} {summary.totalDays === 1 ? 'day' : 'days'}
+                {t.duration}: {summary.totalDays} {t.days}
               </Text>
               {trip.schengenEntryDate && (
                 <Text style={modalStyles.modalText}>
-                  Start Date: {formatDate(trip.schengenEntryDate)}
+                  {t.startDate}: {formatDate(trip.schengenEntryDate)}
                 </Text>
               )}
               {trip.schengenExitDate && (
                 <Text style={modalStyles.modalText}>
-                  End Date: {formatDate(trip.schengenExitDate)}
+                  {t.endDate}: {formatDate(trip.schengenExitDate)}
                 </Text>
               )}
               {summary.isActive && (
                 <Text style={modalStyles.modalText}>
-                  Status: 🟢 Active (Ongoing)
+                  {t.statusActiveOngoing}
                 </Text>
               )}
               <Text style={modalStyles.modalText}>
-                Total Entries: {summary.schengenEntries}
+                {t.totalEntries}: {summary.schengenEntries}
               </Text>
               <Text style={modalStyles.modalText}>
-                Total Exits: {summary.schengenExits}
+                {t.totalExits}: {summary.schengenExits}
               </Text>
               <Text style={modalStyles.modalText}>
-                Countries Visited: {summary.countriesVisited.length}
+                {t.countriesVisited}: {summary.countriesVisited.length}
               </Text>
             </View>
             
             {summary.countriesVisited.length > 0 && (
               <View style={modalStyles.modalSection}>
-                <Text style={modalStyles.modalSectionTitle}>Countries Visited</Text>
+                <Text style={modalStyles.modalSectionTitle}>{t.countriesVisited}</Text>
                 <Text style={modalStyles.modalText}>
-                  {summary.countriesVisited.join(', ')}
+                  {summary.countriesVisited.map(country => formatCountryDisplay(country)).join(', ')}
                 </Text>
               </View>
             )}
             
             <View style={modalStyles.modalSection}>
-              <Text style={modalStyles.modalSectionTitle}>Country Records</Text>
+              <Text style={modalStyles.modalSectionTitle}>{t.countryRecords}</Text>
               {trip.records.length === 0 ? (
-                <Text style={modalStyles.modalText}>No country records yet</Text>
+                <Text style={modalStyles.modalText}>{t.noCountryRecordsYet}</Text>
               ) : (
                 trip.records
                   .map((record, index) => (
-                    <View key={index} style={{
-                      flexDirection: 'row',
-                      backgroundColor: '#ffffff',
-                      borderRadius: 8,
-                      padding: 12,
-                      marginBottom: 8,
-                      borderWidth: 1,
-                      borderColor: '#e0e0e0'
-                    }}>
+                    <View key={index} style={modalStyles.entryExitRow}>
                       {/* Left Box - Entry */}
-                      <View style={{
-                        flex: 1,
-                        alignItems: 'flex-start',
-                        paddingVertical: 8,
-                        paddingLeft: 8
-                      }}>
-                        <Text style={{
-                          fontSize: 12,
-                          fontWeight: 'bold',
-                          color: '#666',
-                          marginBottom: 4
-                        }}>
-                          Entry
+                      <View style={modalStyles.entryExitLeft}>
+                        <Text style={modalStyles.entryExitDate}>
+                          {t.entry}
                         </Text>
-                        <Text style={{
-                          fontSize: 11,
-                          color: '#333'
-                        }}>
+                        <Text style={modalStyles.entryExitTime}>
                           {formatCompactDateTime(record.entryDate)}
                         </Text>
                       </View>
                       
                       {/* Middle Box - Country */}
-                      <View style={{
-                        flex: 1,
-                        alignItems: 'center',
-                        paddingVertical: 8,
-                        borderLeftWidth: 1,
-                        borderRightWidth: 1,
-                        borderColor: '#e0e0e0'
-                      }}>
-                        <Text style={{
-                          fontSize: 13,
-                          fontWeight: '600',
-                          color: '#333',
-                          textAlign: 'center',
-                          marginBottom: 4
-                        }}>
-                          {record.country} {record.isSchengen ? '🇪🇺' : '🌍'}
+                      <View style={modalStyles.entryExitCenter}>
+                        <Text style={modalStyles.entryExitCountry}>
+                          {formatCountryDisplay(record.country, record.isSchengen)}
                         </Text>
-                        <Text style={{
-                          fontSize: 11,
-                          color: '#666',
-                          textAlign: 'center'
-                        }}>
-                          {calculateRecordDuration(record)} days
+                        <Text style={modalStyles.entryExitTime}>
+                          {calculateRecordDuration(record)} {t.days}
                         </Text>
                       </View>
                       
                       {/* Right Box - Exit */}
-                      <View style={{
-                        flex: 1,
-                        alignItems: 'flex-end',
-                        paddingVertical: 8,
-                        paddingRight: 8
-                      }}>
-                        <Text style={{
-                          fontSize: 12,
-                          fontWeight: 'bold',
-                          color: '#666',
-                          marginBottom: 4
-                        }}>
-                          Exit
+                      <View style={modalStyles.entryExitRight}>
+                        <Text style={modalStyles.entryExitDate}>
+                          {t.exit}
                         </Text>
                         {record.exitDate ? (
-                          <Text style={{
-                            fontSize: 11,
-                            color: '#333'
-                          }}>
+                          <Text style={modalStyles.entryExitTime}>
                             {formatCompactDateTime(record.exitDate)}
                           </Text>
                         ) : (
-                          <Text style={{
-                            fontSize: 11,
-                            color: '#4CAF50',
-                            fontWeight: 'bold'
-                          }}>
-                            Current
+                          <Text style={modalStyles.entryExitDateUnknown}>
+                            {t.current}
                           </Text>
                         )}
                       </View>
