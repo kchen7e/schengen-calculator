@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Trip, TripHistory } from '../types';
+import { calculateSchengenDaysRemaining, calculateSchengenDaysUsed } from './SchengenRuleCalculator';
 
 const TRIP_HISTORY_KEY = 'trip_history';
 const CURRENT_LOCATION_KEY = 'current_location';
@@ -333,13 +334,7 @@ export class TripService {
     
     // Count all trips within 180 days
     for (const trip of allTrips.trips) {
-      if (trip.schengenEntryDate && trip.schengenEntryDate >= past180Days) {
-        // Calculate days in Schengen for this trip
-        const entryDate = trip.schengenEntryDate;
-        const exitDate = trip.schengenExitDate || now;
-        const days = (exitDate - entryDate) / (1000 * 60 * 60 * 24);
-        totalDaysInSchengen += Math.floor(days);
-      }
+      totalDaysInSchengen += calculateSchengenDaysUsed(trip.records, now);
       
       // Count entries and exits by iterating through records and checking transitions
       for (let i = 0; i < trip.records.length; i++) {
@@ -361,7 +356,10 @@ export class TripService {
       }
     }
     
-    const daysRemaining = Math.max(0, 90 - totalDaysInSchengen);
+    const daysRemaining = calculateSchengenDaysRemaining(
+      allTrips.trips.flatMap(trip => trip.records),
+      now
+    );
     
     return {
       isInTrip: true,

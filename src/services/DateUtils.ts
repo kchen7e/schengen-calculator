@@ -58,12 +58,14 @@ export function calculateDaysDifference(startUtc: string, endUtc: string): numbe
 export function calculateSchengenDaysUsed(startUtc: string, endUtc: string): number {
   const start = new Date(startUtc);
   const end = new Date(endUtc);
-  const diffMs = end.getTime() - start.getTime();
-  const diffDays = diffMs / (1000 * 3600 * 24);
+  const startDay = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate());
+  const endDay = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
   
-  // For Schengen, the entry day always counts as 1 day minimum
-  // Round up any partial day and add 1 for the entry day
-  return Math.max(1, Math.ceil(diffDays));
+  if (endDay < startDay) {
+    return 0;
+  }
+
+  return Math.floor((endDay - startDay) / (1000 * 3600 * 24)) + 1;
 }
 
 /**
