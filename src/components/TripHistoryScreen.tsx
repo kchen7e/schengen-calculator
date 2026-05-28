@@ -117,11 +117,8 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
     <View style={appStyles.container}>
       <StatusBar style={useStatusBarTheme()} />
       <ScrollView contentContainerStyle={appStyles.scrollContainer}>
-        <TouchableOpacity style={appStyles.historyButton} onPress={onBack}>
-          <Text style={appStyles.buttonText}>{t.back}</Text>
-        </TouchableOpacity>
         <Text style={appStyles.title}>{t.tripHistory}</Text>
-        
+
         {trips.length === 0 ? (
           <View style={appStyles.infoContainer}>
             <Text style={appStyles.infoText}>{t.noTripsYet}</Text>
@@ -129,7 +126,7 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
         ) : (
           trips.map((trip, index) => {
             const summary = calculateTripSummary(trip);
-            
+
             return (
               <SwipeableRow
                 key={trip.id}
@@ -220,6 +217,10 @@ const TripHistoryScreen: React.FC<TripHistoryScreenProps> = ({ onBack }) => {
           })
         )}
       </ScrollView>
+
+      <TouchableOpacity style={appStyles.floatingBackButton} onPress={onBack}>
+        <Text style={appStyles.floatingBackText}>←</Text>
+      </TouchableOpacity>
 
       {/* Trip Details Modal */}
       <TripDetailsModal

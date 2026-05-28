@@ -284,6 +284,27 @@ const createStyles = (theme: Colors) => StyleSheet.create({
     color: theme.textSecondary,
     lineHeight: 20,
   },
+  floatingBackButton: {
+    position: 'absolute',
+    top: 56,
+    left: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: theme.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 3,
+  },
+  floatingBackText: {
+    fontSize: 18,
+    color: theme.text,
+    lineHeight: 20,
+  },
 });
 
 // Create default styles with light theme for backward compatibility
